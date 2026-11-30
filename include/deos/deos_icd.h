@@ -270,6 +270,48 @@ typedef enum {
 } deos_calibration_command_t;
 
 /*
+ * CALIBRATION Routine Registry (Service/Domain-scoped)
+ *   0x00        : System-wide orchestrator (ALL_AUTO)
+ *   0x10 - 0x1F : Traction routines
+ *   0x20 - 0x2F : Steering routines
+ *   0x30 - 0x3F : Brake routines
+ *   0x40 - 0x4F : Sensors / IMU routines
+ */
+typedef enum {
+    DEOS_CAL_ROUTINE_ALL_AUTO               = 0x00,
+
+    /* Traction (0x10 - 0x1F) */
+    DEOS_CAL_ROUTINE_TRACTION_THROTTLE_ZERO = 0x10,
+    DEOS_CAL_ROUTINE_TRACTION_WHEEL_CIRCUM  = 0x11,
+
+    /* Steering (0x20 - 0x2F) */
+    DEOS_CAL_ROUTINE_STEERING_ZERO_CENTER   = 0x20,
+    DEOS_CAL_ROUTINE_STEERING_ENDSTOPS      = 0x21,
+
+    /* Brake (0x30 - 0x3F) */
+    DEOS_CAL_ROUTINE_BRAKE_TARE             = 0x30,
+    DEOS_CAL_ROUTINE_BRAKE_KISS_POINT       = 0x31,
+    DEOS_CAL_ROUTINE_BRAKE_FULL             = 0x32,
+
+    /* Sensors / IMU (0x40 - 0x4F) */
+    DEOS_CAL_ROUTINE_IMU_STATIC_BIAS        = 0x40,
+    DEOS_CAL_ROUTINE_IMU_MAG_HARD_IRON      = 0x41
+} deos_cal_routine_id_t;
+
+/*
+ * CALIBRATION State Registry
+ */
+typedef enum {
+    DEOS_CAL_STATE_IDLE              = 0x00,
+    DEOS_CAL_STATE_IN_PROGRESS       = 0x01,
+    DEOS_CAL_STATE_WAITING_OPERATOR  = 0x02,
+    DEOS_CAL_STATE_COMPLETED_UNSAVED = 0x03,
+    DEOS_CAL_STATE_SAVED             = 0x04,
+    DEOS_CAL_STATE_ABORTED           = 0x05,
+    DEOS_CAL_STATE_FAILED            = 0x06
+} deos_cal_state_t;
+
+/*
  * DIAGNOSTIC Commands
  */
 typedef enum {
@@ -465,7 +507,17 @@ typedef enum {
     DEOS_FAULT_GW_CAN_BUS_OFF             = 0x0502,
     DEOS_FAULT_GW_FD_BUS_OFF              = 0x0503,
     DEOS_FAULT_GW_INVALID_FRAME           = 0x0504,
-    DEOS_FAULT_GW_PROTOCOL_ERROR          = 0x0505
+    DEOS_FAULT_GW_PROTOCOL_ERROR          = 0x0505,
+
+    /* --- Kalibrasyon (Calibration) Hatalari (0x0800 - 0x08FF) --- */
+    DEOS_FAULT_CAL_PRECONDITION_FAILED    = 0x0800,
+    DEOS_FAULT_CAL_TIMEOUT                = 0x0801,
+    DEOS_FAULT_CAL_SENSOR_NOISE           = 0x0802,
+    DEOS_FAULT_CAL_ENDSTOP_NOT_FOUND      = 0x0803,
+    DEOS_FAULT_CAL_OVERCURRENT            = 0x0804,
+    DEOS_FAULT_CAL_STORAGE_ERROR          = 0x0805,
+    DEOS_FAULT_CAL_DATA_CORRUPT           = 0x0806,
+    DEOS_FAULT_CAL_UNCALIBRATED           = 0x0807
 } deos_fault_id_t;
 
 /*

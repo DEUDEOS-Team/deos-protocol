@@ -222,10 +222,30 @@ struct deos_parameter_payload {
 } __attribute__((packed));
 
 /*
- * CALIBRATION Command Payloads
- * TODO: Define deos_calibration_start_payload and deos_calibration_status_payload 
- * once the calibration sequences and required sensor arguments are finalized in the ICD.
+ * CALIBRATION Command Payloads (Service 0x05)
  */
+#define DEOS_CAL_FLAG_AUTO_SAVE 0x01
+#define DEOS_CAL_FLAG_DRY_RUN   0x02
+
+struct deos_calibration_start_payload {
+    uint8_t  routine_id;   /* deos_cal_routine_id_t */
+    uint8_t  flags;        /* DEOS_CAL_FLAG_* bitmask */
+    uint16_t timeout_s;    /* 0 = node default timeout */
+    int32_t  arg0;         /* Optional routine-specific argument (e.g. distance in mm) */
+} __attribute__((packed));
+
+struct deos_calibration_status_payload {
+    uint8_t  cal_state;      /* deos_cal_state_t */
+    uint8_t  active_routine; /* deos_cal_routine_id_t */
+    uint8_t  progress_pct;   /* 0..100 */
+    uint8_t  step_id;        /* Routine-specific sub-step index */
+    uint16_t last_fault_id;  /* 0x0800+ fault ID on failure, else 0x0000 */
+    uint16_t valid_mask;     /* Bitmask of routines with valid persisted data */
+} __attribute__((packed));
+
+struct deos_calibration_save_payload {
+    uint8_t  routine_id;   /* 0x00 = last completed routine */
+} __attribute__((packed));
 
 /*
  * TRACTION Status Payload
