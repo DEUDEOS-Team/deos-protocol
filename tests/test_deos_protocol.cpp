@@ -16,6 +16,12 @@ static_assert(sizeof(struct deos_subscribe_req_payload) == 6,
               "deos_subscribe_req_payload size must be 6 bytes");
 static_assert(sizeof(struct deos_subscribe_resp_payload) == 5,
               "deos_subscribe_resp_payload size must be 5 bytes");
+static_assert(sizeof(struct deos_calibration_start_payload) == 8,
+              "deos_calibration_start_payload size must be 8 bytes");
+static_assert(sizeof(struct deos_calibration_status_payload) == 8,
+              "deos_calibration_status_payload size must be 8 bytes");
+static_assert(sizeof(struct deos_calibration_save_payload) == 1,
+              "deos_calibration_save_payload size must be 1 byte");
 
 struct DispatchLog {
     std::vector<const char*> calls;
@@ -75,6 +81,13 @@ static void test_frame_encode_decode() {
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_BMS_PACK_OVERVOLTAGE), "BMS_PACK_OVERVOLTAGE") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_GW_MAIN_COMM_LOST), "GW_MAIN_COMM_LOST") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAL_TIMEOUT), "CAL_TIMEOUT") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAL_UNCALIBRATED), "CAL_UNCALIBRATED") == 0);
+    assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_ALL_AUTO), "ALL_AUTO") == 0);
+    assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_STEERING_ZERO_CENTER), "STEERING_ZERO_CENTER") == 0);
+    assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_IMU_STATIC_BIAS), "IMU_STATIC_BIAS") == 0);
+    assert(std::strcmp(deos_cal_state_name(DEOS_CAL_STATE_IN_PROGRESS), "IN_PROGRESS") == 0);
+    assert(std::strcmp(deos_cal_state_name(DEOS_CAL_STATE_COMPLETED_UNSAVED), "COMPLETED_UNSAVED") == 0);
     assert(std::strcmp(deos_fault_severity_name(DEOS_FAULT_SEVERITY_CRITICAL), "CRITICAL") == 0);
 
     // Trailing byte rejected

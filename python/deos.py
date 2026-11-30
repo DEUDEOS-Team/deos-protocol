@@ -37,8 +37,8 @@ def _find_or_build_library() -> ctypes.CDLL:
         if p.exists():
             try:
                 lib = ctypes.CDLL(str(p))
-                # Eski önbelleklenmiş .so sürümlerini ele (deos_registry_sizeof gerekli)
-                if hasattr(lib, "deos_registry_sizeof"):
+                # Eski önbelleklenmiş .so sürümlerini ele
+                if hasattr(lib, "deos_registry_sizeof") and hasattr(lib, "deos_cal_routine_name"):
                     return lib
             except Exception:
                 pass
@@ -74,6 +74,7 @@ _SHORT_ALIAS_PREFIXES = (
     "GEAR_",
     "PARAM_",
     "LIGHT_",
+    "CAL_",
     "STATE_",
     "MODE_",
     "RESULT_",
@@ -177,6 +178,12 @@ _lib.deos_fault_name.restype           = ctypes.c_char_p
 
 _lib.deos_fault_severity_name.argtypes = [ctypes.c_int]
 _lib.deos_fault_severity_name.restype  = ctypes.c_char_p
+
+_lib.deos_cal_routine_name.argtypes = [ctypes.c_uint8]
+_lib.deos_cal_routine_name.restype  = ctypes.c_char_p
+
+_lib.deos_cal_state_name.argtypes = [ctypes.c_uint8]
+_lib.deos_cal_state_name.restype  = ctypes.c_char_p
 
 _lib.deos_registry_sizeof.argtypes = []
 _lib.deos_registry_sizeof.restype  = ctypes.c_size_t
@@ -458,3 +465,11 @@ def fault_name(fault_id: int) -> str:
 
 def fault_severity_name(severity: int) -> str:
     return _lib.deos_fault_severity_name(int(severity)).decode("utf-8")
+
+
+def cal_routine_name(routine_id: int) -> str:
+    return _lib.deos_cal_routine_name(int(routine_id)).decode("utf-8")
+
+
+def cal_state_name(cal_state: int) -> str:
+    return _lib.deos_cal_state_name(int(cal_state)).decode("utf-8")

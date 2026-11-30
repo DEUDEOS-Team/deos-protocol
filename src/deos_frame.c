@@ -310,6 +310,15 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_GW_FD_BUS_OFF:              return "GW_FD_BUS_OFF";
         case DEOS_FAULT_GW_INVALID_FRAME:           return "GW_INVALID_FRAME";
         case DEOS_FAULT_GW_PROTOCOL_ERROR:          return "GW_PROTOCOL_ERROR";
+        /* Calibration */
+        case DEOS_FAULT_CAL_PRECONDITION_FAILED:    return "CAL_PRECONDITION_FAILED";
+        case DEOS_FAULT_CAL_TIMEOUT:                return "CAL_TIMEOUT";
+        case DEOS_FAULT_CAL_SENSOR_NOISE:           return "CAL_SENSOR_NOISE";
+        case DEOS_FAULT_CAL_ENDSTOP_NOT_FOUND:      return "CAL_ENDSTOP_NOT_FOUND";
+        case DEOS_FAULT_CAL_OVERCURRENT:            return "CAL_OVERCURRENT";
+        case DEOS_FAULT_CAL_STORAGE_ERROR:          return "CAL_STORAGE_ERROR";
+        case DEOS_FAULT_CAL_DATA_CORRUPT:           return "CAL_DATA_CORRUPT";
+        case DEOS_FAULT_CAL_UNCALIBRATED:           return "CAL_UNCALIBRATED";
         default:                                    return "UNKNOWN_FAULT";
     }
 }
@@ -322,6 +331,37 @@ const char *deos_fault_severity_name(deos_fault_severity_t severity)
         case DEOS_FAULT_SEVERITY_ERROR:    return "ERROR";
         case DEOS_FAULT_SEVERITY_CRITICAL: return "CRITICAL";
         default:                           return "UNKNOWN_SEV";
+    }
+}
+
+const char *deos_cal_routine_name(uint8_t routine_id)
+{
+    switch (routine_id) {
+        case DEOS_CAL_ROUTINE_ALL_AUTO:               return "ALL_AUTO";
+        case DEOS_CAL_ROUTINE_TRACTION_THROTTLE_ZERO: return "TRACTION_THROTTLE_ZERO";
+        case DEOS_CAL_ROUTINE_TRACTION_WHEEL_CIRCUM:  return "TRACTION_WHEEL_CIRCUM";
+        case DEOS_CAL_ROUTINE_STEERING_ZERO_CENTER:   return "STEERING_ZERO_CENTER";
+        case DEOS_CAL_ROUTINE_STEERING_ENDSTOPS:      return "STEERING_ENDSTOPS";
+        case DEOS_CAL_ROUTINE_BRAKE_TARE:             return "BRAKE_TARE";
+        case DEOS_CAL_ROUTINE_BRAKE_KISS_POINT:       return "BRAKE_KISS_POINT";
+        case DEOS_CAL_ROUTINE_BRAKE_FULL:             return "BRAKE_FULL";
+        case DEOS_CAL_ROUTINE_IMU_STATIC_BIAS:        return "IMU_STATIC_BIAS";
+        case DEOS_CAL_ROUTINE_IMU_MAG_HARD_IRON:      return "IMU_MAG_HARD_IRON";
+        default:                                      return "UNKNOWN_CAL_ROUTINE";
+    }
+}
+
+const char *deos_cal_state_name(uint8_t cal_state)
+{
+    switch (cal_state) {
+        case DEOS_CAL_STATE_IDLE:              return "IDLE";
+        case DEOS_CAL_STATE_IN_PROGRESS:       return "IN_PROGRESS";
+        case DEOS_CAL_STATE_WAITING_OPERATOR:  return "WAITING_OPERATOR";
+        case DEOS_CAL_STATE_COMPLETED_UNSAVED: return "COMPLETED_UNSAVED";
+        case DEOS_CAL_STATE_SAVED:             return "SAVED";
+        case DEOS_CAL_STATE_ABORTED:           return "ABORTED";
+        case DEOS_CAL_STATE_FAILED:            return "FAILED";
+        default:                               return "UNKNOWN_CAL_STATE";
     }
 }
 

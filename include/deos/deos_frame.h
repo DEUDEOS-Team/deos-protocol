@@ -113,6 +113,22 @@ const char *deos_fault_name(uint16_t fault_id);
  */
 const char *deos_fault_severity_name(deos_fault_severity_t severity);
 
+/**
+ * @brief Get human-readable string name of a DEOS calibration routine ID.
+ *
+ * @param routine_id DEOS calibration routine ID (deos_cal_routine_id_t)
+ * @return String representation of calibration routine
+ */
+const char *deos_cal_routine_name(uint8_t routine_id);
+
+/**
+ * @brief Get human-readable string name of a DEOS calibration state.
+ *
+ * @param cal_state DEOS calibration state (deos_cal_state_t)
+ * @return String representation of calibration state
+ */
+const char *deos_cal_state_name(uint8_t cal_state);
+
 #ifdef __cplusplus
 }
 #endif
