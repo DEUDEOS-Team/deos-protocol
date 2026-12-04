@@ -247,6 +247,10 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_LOCAL_STORAGE_ERROR:        return "LOCAL_STORAGE_ERROR";
         case DEOS_FAULT_ESTOP_TRIGGERED:            return "ESTOP_TRIGGERED";
         case DEOS_FAULT_MEMORY_ALLOCATION_FAILED:   return "MEMORY_ALLOCATION_FAILED";
+        case DEOS_FAULT_WATCHDOG_INIT_FAILED:       return "WATCHDOG_INIT_FAILED";
+        case DEOS_FAULT_ESTOP_HARDWARE_FAULT:       return "ESTOP_HARDWARE_FAULT";
+        case DEOS_FAULT_AUTONOMY_TIMEOUT:           return "AUTONOMY_TIMEOUT";
+        case DEOS_FAULT_STATE_TRANSITION_REJECTED:  return "STATE_TRANSITION_REJECTED";
         /* Subscriptions */
         case DEOS_FAULT_SUB_TABLE_FULL:             return "SUB_TABLE_FULL";
         case DEOS_FAULT_SUB_BROADCAST_REJECTED:     return "SUB_BROADCAST_REJECTED";
@@ -259,6 +263,9 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_ROUTER_TRP_UNAVAILABLE:     return "ROUTER_TRP_UNAVAILABLE";
         case DEOS_FAULT_ROUTER_LOOPBACK_DETECTED:   return "ROUTER_LOOPBACK_DETECTED";
         case DEOS_FAULT_ROUTER_QUEUE_FULL:          return "ROUTER_QUEUE_FULL";
+        case DEOS_FAULT_ROUTER_SOURCE_SPOOFING:     return "ROUTER_SOURCE_SPOOFING";
+        case DEOS_FAULT_ROUTER_ACCESS_DENIED:       return "ROUTER_ACCESS_DENIED";
+        case DEOS_FAULT_ROUTER_EMERGENCY_TX_FAILED: return "ROUTER_EMERGENCY_TX_FAILED";
         /* Protocol */
         case DEOS_FAULT_PROTOCOL_VERSION_MISMATCH:  return "PROTOCOL_VERSION_MISMATCH";
         case DEOS_FAULT_FRAME_HEADER_TOO_SHORT:     return "FRAME_HEADER_TOO_SHORT";
@@ -274,6 +281,7 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_CAN_TX_SEND_FAILED:         return "CAN_TX_SEND_FAILED";
         case DEOS_FAULT_CAN_FRAME_DECODE_ERR:       return "CAN_FRAME_DECODE_ERR";
         case DEOS_FAULT_CAN_BUS_OFF:                return "CAN_BUS_OFF";
+        case DEOS_FAULT_CAN_EMERG_TX_QUEUE_FULL:    return "CAN_EMERG_TX_QUEUE_FULL";
         /* LoRa */
         case DEOS_FAULT_LORA_DEV_NOT_READY:         return "LORA_DEV_NOT_READY";
         case DEOS_FAULT_LORA_TX_QUEUE_FULL:         return "LORA_TX_QUEUE_FULL";
