@@ -487,6 +487,8 @@ typedef enum {
     DEOS_FAULT_LORA_CRC_MISMATCH          = 0x0063, /* LoRa havadan gelen paketin CRC'si hatali */
     DEOS_FAULT_LORA_FRAME_MALFORMED       = 0x0064, /* LoRa paket basligi veya uzunlugu bozuk */
     DEOS_FAULT_LORA_ACK_TIMEOUT           = 0x0065, /* LoRa ACK beklenen pakete yanit gelmedi */
+    DEOS_FAULT_LORA_UART_HW_ERR           = 0x0066, /* LoRa UART donanim hatasi (overrun/framing/parity/noise) */
+    DEOS_FAULT_LORA_AUX_NOT_READY         = 0x0067, /* LoRa modul AUX pini hazir degil veya tanimsiz */
 
     /* --- Ethernet / Network Tasiyici Hatalari (0x0080 - 0x009F) --- */
     DEOS_FAULT_ETH_LINK_DOWN              = 0x0080, /* Ethernet kablosu takili degil veya link yok */
@@ -496,6 +498,7 @@ typedef enum {
     DEOS_FAULT_ETH_TX_SEND_FAILED         = 0x0084, /* Soket send/sendto hatasi veya zaman asimi */
     DEOS_FAULT_ETH_CLIENT_DISCONNECTED    = 0x0085, /* Bagli istemci baglantisi koptu */
     DEOS_FAULT_ETH_FRAME_DECODE_ERR       = 0x0086, /* Ethernet UDP datagram uzunlugu/cercevesi bozuk */
+    DEOS_FAULT_ETH_RX_RECV_FAILED         = 0x0087, /* Ethernet UDP soket recv hatasi */
 
     /* --- Dagitici (Dispatcher) Hatalari (0x00A0 - 0x00AF) --- */
     DEOS_FAULT_DISPATCH_TABLE_FULL        = 0x00A0, /* Handler kayit tablosunda yer kalmadi */
@@ -511,6 +514,10 @@ typedef enum {
     DEOS_FAULT_AUTONOMY_LINK_ABSENT       = 0x00B5, /* MANUAL/pasif modda ROS_BRIDGE baglantisi yok (non-critical) */
     DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL     = 0x00B6, /* MANUAL modda ROS_BRIDGE'den kontrol komutu geldi (uyari) */
     DEOS_FAULT_ARMING_BLOCKED_ECU_NOT_READY = 0x00B7, /* STANDBY -> READY eksik/hazir olmayan kritik ECU yuzunden reddedildi */
+    DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION = 0x00B8, /* Uzak bir ECU FAULT bildirdigi icin sistem FAULT'a cekildi */
+    DEOS_FAULT_REMOTE_ESTOP_ESCALATION    = 0x00B9, /* Uzak E-STOP sahibi ECU SAFE bildirdigi icin sistem SAFE'e cekildi */
+    DEOS_FAULT_ECU_SUBSCRIBE_REJECTED     = 0x00BA, /* Kritik ECU HEARTBEAT abonelik istegini reddetti */
+    DEOS_FAULT_MODE_CHANGE_REJECTED       = 0x00BB, /* SET_MODE istegi gecersiz durum, yetki veya parametre nedeniyle reddedildi */
 
     /* --- Traction Hatalari (0x0100 - 0x01FF) --- */
     DEOS_FAULT_TRACTION_CMD_TIMEOUT       = 0x0100, /* ACTIVE modda tahrik hiz/tork komutu zaman asimi */

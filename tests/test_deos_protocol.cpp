@@ -81,6 +81,10 @@ static void test_frame_encode_decode() {
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_ECU_TIMEOUT_BMS_MAIN), "ECU_TIMEOUT_BMS_MAIN") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL), "AUTONOMY_CMD_IN_MANUAL") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION), "REMOTE_ECU_FAULT_ESCALATION") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_LORA_UART_HW_ERR), "LORA_UART_HW_ERR") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_ETH_RX_RECV_FAILED), "ETH_RX_RECV_FAILED") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_MODE_CHANGE_REJECTED), "MODE_CHANGE_REJECTED") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_TRACTION_INVERTER_FAULT), "TRACTION_INVERTER_FAULT") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_BRAKE_ACTUATOR_STALL), "BRAKE_ACTUATOR_STALL") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_IMU_ACCEL_NOT_FOUND), "IMU_ACCEL_NOT_FOUND") == 0);

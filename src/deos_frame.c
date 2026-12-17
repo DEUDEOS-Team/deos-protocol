@@ -289,6 +289,8 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_LORA_CRC_MISMATCH:          return "LORA_CRC_MISMATCH";
         case DEOS_FAULT_LORA_FRAME_MALFORMED:       return "LORA_FRAME_MALFORMED";
         case DEOS_FAULT_LORA_ACK_TIMEOUT:           return "LORA_ACK_TIMEOUT";
+        case DEOS_FAULT_LORA_UART_HW_ERR:           return "LORA_UART_HW_ERR";
+        case DEOS_FAULT_LORA_AUX_NOT_READY:         return "LORA_AUX_NOT_READY";
         /* Ethernet */
         case DEOS_FAULT_ETH_LINK_DOWN:              return "ETH_LINK_DOWN";
         case DEOS_FAULT_ETH_SOCKET_CREATE_FAILED:   return "ETH_SOCKET_CREATE_FAILED";
@@ -297,6 +299,7 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_ETH_TX_SEND_FAILED:         return "ETH_TX_SEND_FAILED";
         case DEOS_FAULT_ETH_CLIENT_DISCONNECTED:    return "ETH_CLIENT_DISCONNECTED";
         case DEOS_FAULT_ETH_FRAME_DECODE_ERR:       return "ETH_FRAME_DECODE_ERR";
+        case DEOS_FAULT_ETH_RX_RECV_FAILED:         return "ETH_RX_RECV_FAILED";
         /* Dispatcher */
         case DEOS_FAULT_DISPATCH_TABLE_FULL:          return "DISPATCH_TABLE_FULL";
         case DEOS_FAULT_DISPATCH_DUPLICATE_HANDLER:   return "DISPATCH_DUPLICATE_HANDLER";
@@ -310,6 +313,10 @@ const char *deos_fault_name(uint16_t fault_id)
         case DEOS_FAULT_AUTONOMY_LINK_ABSENT:         return "AUTONOMY_LINK_ABSENT";
         case DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL:       return "AUTONOMY_CMD_IN_MANUAL";
         case DEOS_FAULT_ARMING_BLOCKED_ECU_NOT_READY: return "ARMING_BLOCKED_ECU_NOT_READY";
+        case DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION:  return "REMOTE_ECU_FAULT_ESCALATION";
+        case DEOS_FAULT_REMOTE_ESTOP_ESCALATION:      return "REMOTE_ESTOP_ESCALATION";
+        case DEOS_FAULT_ECU_SUBSCRIBE_REJECTED:       return "ECU_SUBSCRIBE_REJECTED";
+        case DEOS_FAULT_MODE_CHANGE_REJECTED:         return "MODE_CHANGE_REJECTED";
         /* Traction */
         case DEOS_FAULT_TRACTION_CMD_TIMEOUT:         return "TRACTION_CMD_TIMEOUT";
         case DEOS_FAULT_TRACTION_INVERTER_FAULT:      return "TRACTION_INVERTER_FAULT";
