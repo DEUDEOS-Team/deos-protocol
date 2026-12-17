@@ -212,7 +212,11 @@ typedef enum {
     DEOS_PARAM_STEERING_MAX_ANGULAR_ACC      = 0x0015,
     DEOS_PARAM_STEERING_SOFT_STOP_MARGIN     = 0x0016,
     DEOS_PARAM_STEERING_MAX_TRACK_ERR        = 0x0017,
-    DEOS_PARAM_STEERING_TRACK_TIMEOUT_MS     = 0x0018
+    DEOS_PARAM_STEERING_TRACK_TIMEOUT_MS     = 0x0018,
+
+    DEOS_PARAM_STEERING_ENCODER_CPR          = 0x0020, /* uint32_t: motor encoder quadrature CPR */
+    DEOS_PARAM_STEERING_GEARBOX_RATIO        = 0x0021, /* float32 : motor shaft -> steering shaft ratio */
+    DEOS_PARAM_STEERING_RATIO_WEIGHT         = 0x0022  /* float32 : tyre_deg = w * steering_wheel_deg */
 } deos_steering_parameter_t;
 
 /*
@@ -497,6 +501,14 @@ typedef enum {
     DEOS_FAULT_DISPATCH_TABLE_FULL        = 0x00A0,
     DEOS_FAULT_DISPATCH_DUPLICATE_HANDLER = 0x00A1,
     DEOS_FAULT_DISPATCH_HANDLER_NOT_FOUND = 0x00A2,
+
+    /* --- Steering Hatalari (0x0200 - 0x02FF) --- */
+    DEOS_FAULT_STEERING_ENCODER_NOT_READY = 0x0200,
+    DEOS_FAULT_STEERING_HALL_NOT_READY    = 0x0201,
+    DEOS_FAULT_STEERING_CPR_MISMATCH      = 0x0202,
+    DEOS_FAULT_STEERING_CMD_TIMEOUT       = 0x0203,
+    DEOS_FAULT_STEERING_MOTOR_NOT_READY   = 0x0204,
+    DEOS_FAULT_STEERING_OVERCURRENT       = 0x0205,
 
     /* --- BMS Hatalari (0x0400 - 0x04FF) --- */
     DEOS_FAULT_BMS_PACK_OVERVOLTAGE       = 0x0400,
