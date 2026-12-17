@@ -79,6 +79,12 @@ static void test_frame_encode_decode() {
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_SENSORS, DEOS_CMD_SENSOR_IMU_DATA),
                        "IMU_DATA") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_ECU_TIMEOUT_BMS_MAIN), "ECU_TIMEOUT_BMS_MAIN") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL), "AUTONOMY_CMD_IN_MANUAL") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_TRACTION_INVERTER_FAULT), "TRACTION_INVERTER_FAULT") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_BRAKE_ACTUATOR_STALL), "BRAKE_ACTUATOR_STALL") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_IMU_ACCEL_NOT_FOUND), "IMU_ACCEL_NOT_FOUND") == 0);
+    assert(std::strcmp(deos_fault_name(DEOS_FAULT_LIGHTING_OPEN_LOAD), "LIGHTING_OPEN_LOAD") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_BMS_PACK_OVERVOLTAGE), "BMS_PACK_OVERVOLTAGE") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_GW_MAIN_COMM_LOST), "GW_MAIN_COMM_LOST") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAL_TIMEOUT), "CAL_TIMEOUT") == 0);
