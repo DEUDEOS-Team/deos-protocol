@@ -86,8 +86,6 @@ const char *deos_node_name(uint8_t node_id)
         case DEOS_NODE_BMS_AUX:          return "BMS_AUX";
         case DEOS_NODE_BMS_GATEWAY:      return "BMS_GATEWAY";
         case DEOS_NODE_DIAG_TOOL:        return "DIAG_TOOL";
-        case DEOS_NODE_CAN_BROADCAST:    return "CAN_BROADCAST";
-        case DEOS_NODE_GLOBAL_BROADCAST: return "GLOBAL_BROADCAST";
         default:                         return "UNKNOWN_NODE";
     }
 }
@@ -100,7 +98,6 @@ const char *deos_transport_name(deos_transport_t transport)
         case DEOS_TRANSPORT_ETH_ROS_BRIDGE: return "ETH_ROS_BRIDGE";
         case DEOS_TRANSPORT_UART_LORA:      return "UART_LORA";
         case DEOS_TRANSPORT_USB_CDC:        return "USB_CDC";
-        case DEOS_TRANSPORT_BROADCAST_ALL:  return "BROADCAST_ALL";
         default:                            return "UNKNOWN_TRP";
     }
 }

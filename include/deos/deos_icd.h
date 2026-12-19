@@ -83,10 +83,9 @@ typedef enum {
 
     DEOS_NODE_BMS_GATEWAY    = 0x30,
 
-    DEOS_NODE_DIAG_TOOL      = 0xF0,
+    DEOS_NODE_DIAG_TOOL      = 0xF0
 
-    DEOS_NODE_CAN_BROADCAST      = 0xFE,
-    DEOS_NODE_GLOBAL_BROADCAST   = 0xFF
+    /* 0xFE - 0xFF reserved (unicast-only protocol; broadcast addresses disabled) */
 } deos_node_id_t;
 
 /*

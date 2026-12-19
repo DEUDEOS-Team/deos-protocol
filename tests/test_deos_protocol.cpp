@@ -128,8 +128,7 @@ static void test_registry_dispatch_and_find() {
     deos_message_t other_unicast = unicast;
     other_unicast.destination = DEOS_NODE_STEERING;
 
-    deos_message_t broadcast = unicast;
-    broadcast.destination = DEOS_NODE_GLOBAL_BROADCAST;
+    constexpr deos_node_id_t kWildcardNode = static_cast<deos_node_id_t>(0xFF);
 
     // Invalid node must be rejected
     {
@@ -146,7 +145,7 @@ static void test_registry_dispatch_and_find() {
         deos_registry_t reg{};
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, kWildcardNode, DEOS_CLASS_COMMAND,
                                                DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
                                                wildcard_handler, &log) == 0);
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
@@ -167,10 +166,6 @@ static void test_registry_dispatch_and_find() {
         log.calls.clear();
         assert(deos_registry_dispatch(&reg, &other_unicast) == 1);
         assert(log.calls.size() == 1 && std::strcmp(log.calls[0], "wildcard") == 0);
-
-        log.calls.clear();
-        assert(deos_registry_dispatch(&reg, &broadcast) == 2);
-        assert(log.calls.size() == 2);
     }
 
     // Order B: exact before wildcard
@@ -181,7 +176,7 @@ static void test_registry_dispatch_and_find() {
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
                                                DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
                                                exact_handler, &log) == 0);
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, kWildcardNode, DEOS_CLASS_COMMAND,
                                                DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
                                                wildcard_handler, &log) == 0);
 
@@ -191,10 +186,6 @@ static void test_registry_dispatch_and_find() {
         log.calls.clear();
         assert(deos_registry_dispatch(&reg, &other_unicast) == 1);
         assert(log.calls.size() == 1 && std::strcmp(log.calls[0], "wildcard") == 0);
-
-        log.calls.clear();
-        assert(deos_registry_dispatch(&reg, &broadcast) == 2);
-        assert(log.calls.size() == 2);
     }
 }
 

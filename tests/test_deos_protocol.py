@@ -142,7 +142,7 @@ class TestDeosProtocolPython(unittest.TestCase):
         reg = deos.DeosRegistry(deos.NODE_TRACTION)
         calls = []
         self.assertEqual(
-            reg.register_for_node(deos.NODE_GLOBAL_BROADCAST, deos.CLASS_COMMAND, deos.SERVICE_TRACTION,
+            reg.register_for_node(0xFF, deos.CLASS_COMMAND, deos.SERVICE_TRACTION,
                                   deos.CMD_TRACTION_SET_GEAR, lambda _m: calls.append("wildcard")),
             0,
         )

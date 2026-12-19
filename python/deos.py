@@ -120,7 +120,7 @@ def _load_c_constants() -> Dict[str, int]:
         "DEOS_PROTOCOL_VERSION",
         "DEOS_MAX_PAYLOAD_LEN",
         "NODE_INVALID",
-        "NODE_GLOBAL_BROADCAST",
+        "NODE_MAIN_STM32",
         "PRIO_STATUS",
         "CLASS_COMMAND",
         "SERVICE_SYSTEM",

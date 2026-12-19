@@ -149,26 +149,7 @@ int deos_registry_dispatch(
         return -EINVAL;
     }
 
-    bool is_broadcast = (msg->destination == DEOS_NODE_GLOBAL_BROADCAST ||
-                         msg->destination == DEOS_NODE_CAN_BROADCAST);
-
-    if (is_broadcast) {
-        int matched_count = 0;
-        for (int i = 0; i < DEOS_MAX_REGISTRY_HANDLERS; i++) {
-            if (!reg->entries[i].in_use) {
-                continue;
-            }
-            if (reg->entries[i].message_class == msg->message_class &&
-                reg->entries[i].service == msg->service &&
-                reg->entries[i].command == msg->command) {
-                reg->entries[i].handler(msg, reg->entries[i].user_data);
-                matched_count++;
-            }
-        }
-        return matched_count;
-    }
-
-    /* Unicast: exact node match takes precedence over wildcard (0xFF) fallback */
+    /* Strictly unicast: exact node match takes precedence over optional 0xFF wildcard */
     const deos_registry_entry_t *wildcard_entry = NULL;
 
     for (int i = 0; i < DEOS_MAX_REGISTRY_HANDLERS; i++) {
