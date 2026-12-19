@@ -298,6 +298,27 @@ struct deos_sensor_imu_payload {
 } __attribute__((packed));
 
 /*
+ * DIAGNOSTIC Network Statistics Response Payload (30 Bytes Little-Endian)
+ * Returned in DEOS_CLASS_RESPONSE for DEOS_CMD_DIAG_GET_NET_STATS (0x04).
+ *
+ * Request payload:
+ *   - 1 byte transport_id (0..DEOS_TRANSPORT_COUNT-1): single RESPONSE for that transport.
+ *   - 0 bytes or 1 byte 0xFF (DEOS_TRANSPORT_UNKNOWN): paced list of all physical
+ *     transports terminated by a sentinel RESPONSE with transport_id = 0xFF.
+ */
+struct deos_diag_net_stats_resp_payload {
+    uint8_t  result_code;        /* deos_result_t (0x00 = SUCCESS) */
+    uint8_t  transport_id;       /* deos_transport_t (0xFF = End-of-List sentinel) */
+    uint32_t rx_frames;          /* Successfully received frames */
+    uint32_t tx_frames;          /* Successfully transmitted frames */
+    uint32_t rx_bytes;           /* Total received bytes */
+    uint32_t tx_bytes;           /* Total transmitted bytes */
+    uint32_t dropped_no_route;   /* Frames dropped due to unmapped/unavailable route */
+    uint32_t dropped_queue_full; /* Frames dropped due to full TX/RX queue */
+    uint32_t crc_errors;         /* Frame CRC / decode errors */
+} __attribute__((packed));
+
+/*
  * LIGHTING Status Payload
  */
 struct deos_lighting_status_payload {

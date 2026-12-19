@@ -319,9 +319,10 @@ typedef enum {
  * DIAGNOSTIC Commands
  */
 typedef enum {
-    DEOS_CMD_DIAG_GET_HEALTH   = 0x01,
-    DEOS_CMD_DIAG_GET_FAULTS   = 0x02,
-    DEOS_CMD_DIAG_CLEAR_FAULTS = 0x03
+    DEOS_CMD_DIAG_GET_HEALTH    = 0x01,
+    DEOS_CMD_DIAG_GET_FAULTS    = 0x02,
+    DEOS_CMD_DIAG_CLEAR_FAULTS  = 0x03,
+    DEOS_CMD_DIAG_GET_NET_STATS = 0x04
 } deos_diagnostic_command_t;
 
 /*

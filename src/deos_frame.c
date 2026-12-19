@@ -207,9 +207,10 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
             break;
         case DEOS_SERVICE_DIAGNOSTIC:
             switch (cmd) {
-                case DEOS_CMD_DIAG_GET_HEALTH:   return "GET_HEALTH";
-                case DEOS_CMD_DIAG_GET_FAULTS:   return "GET_FAULTS";
-                case DEOS_CMD_DIAG_CLEAR_FAULTS: return "CLEAR_FAULTS";
+                case DEOS_CMD_DIAG_GET_HEALTH:    return "GET_HEALTH";
+                case DEOS_CMD_DIAG_GET_FAULTS:    return "GET_FAULTS";
+                case DEOS_CMD_DIAG_CLEAR_FAULTS:  return "CLEAR_FAULTS";
+                case DEOS_CMD_DIAG_GET_NET_STATS: return "GET_NET_STATS";
                 default: break;
             }
             break;
