@@ -56,9 +56,9 @@ typedef int (*deos_message_handler_t)(const deos_message_t *message, void *user_
 typedef enum {
     DEOS_TRANSPORT_LOCAL = 0,
     DEOS_TRANSPORT_CAN_FD,
-    DEOS_TRANSPORT_ETH_TEXTUAL,
     DEOS_TRANSPORT_ETH_ROS_BRIDGE,
     DEOS_TRANSPORT_UART_LORA,
+    DEOS_TRANSPORT_USB_CDC,
     DEOS_TRANSPORT_COUNT,
     DEOS_TRANSPORT_BROADCAST_ALL = 0xFE,
     DEOS_TRANSPORT_UNKNOWN = 0xFF
