@@ -107,7 +107,7 @@ def _load_c_constants() -> Dict[str, int]:
         for name, val_str in enum_re.findall(text):
             constants[name] = int(val_str, 0)
 
-    # Kısa takma adları (ör. DEOS_CMD_TRACTION_SET_GEAR -> CMD_TRACTION_SET_GEAR) otomatik üret
+    # Kısa takma adları (ör. DEOS_CMD_MOTION_CMD_VEL -> CMD_MOTION_CMD_VEL) otomatik üret
     aliases: Dict[str, int] = {}
     for name, val in constants.items():
         short = name[len("DEOS_"):]

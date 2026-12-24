@@ -12,11 +12,18 @@ class TestDeosProtocolPython(unittest.TestCase):
         self.assertEqual(deos.DEOS_PROTOCOL_VERSION, 0x12)
         self.assertEqual(deos.DEOS_UNIVERSAL_HEADER_SIZE, 9)
         self.assertEqual(deos.DEOS_MAX_PAYLOAD_LEN, 60)
-        self.assertEqual(deos.CMD_TRACTION_SET_GEAR, 0x04)
+        self.assertEqual(deos.SERVICE_MOTION, 0x09)
+        self.assertEqual(deos.CMD_MOTION_CMD_VEL, 0x01)
+        self.assertEqual(deos.CMD_MOTION_SET_LINEAR_VEL, 0x02)
+        self.assertEqual(deos.CMD_MOTION_SET_ANGULAR_VEL, 0x03)
+        self.assertEqual(deos.CMD_MOTION_SET_STEERING_ANGLE, 0x04)
+        self.assertEqual(deos.CMD_MOTION_SET_BRAKE, 0x05)
         self.assertEqual(deos.CMD_TRACTION_SET_TORQUE_LIMIT, 0x05)
         self.assertEqual(deos.CMD_SYSTEM_GET_SUBSCRIPTIONS, 0x0C)
         self.assertEqual(deos.CMD_SENSOR_IMU_DATA, 0x01)
-        self.assertEqual(deos.GEAR_DRIVE, 0x01)
+        self.assertEqual(deos.CMD_DIAG_FAULT_EVENT, 0x05)
+        self.assertFalse(hasattr(deos, "CMD_TRACTION_SET_GEAR"))
+        self.assertFalse(hasattr(deos, "GEAR_DRIVE"))
         self.assertEqual(deos.RESULT_UNSUPPORTED, 0x01)
         self.assertEqual(deos.FAULT_CAN_BUS_OFF, 0x0047)
         self.assertEqual(deos.FAULT_BMS_PACK_OVERVOLTAGE, 0x0400)
@@ -43,8 +50,12 @@ class TestDeosProtocolPython(unittest.TestCase):
         self.assertEqual(deos.fault_severity_name(deos.FAULT_SEVERITY_ERROR), "ERROR")
 
         self.assertEqual(
-            deos.DeosMessage(service=deos.SERVICE_TRACTION, command=deos.CMD_TRACTION_SET_GEAR).command_name,
-            "SET_GEAR",
+            deos.DeosMessage(service=deos.SERVICE_MOTION, command=deos.CMD_MOTION_CMD_VEL).command_name,
+            "CMD_VEL",
+        )
+        self.assertEqual(
+            deos.DeosMessage(service=deos.SERVICE_MOTION, command=deos.CMD_MOTION_SET_BRAKE).command_name,
+            "SET_BRAKE",
         )
         self.assertEqual(
             deos.DeosMessage(service=deos.SERVICE_TRACTION, command=deos.CMD_TRACTION_SET_TORQUE_LIMIT).command_name,
@@ -116,8 +127,8 @@ class TestDeosProtocolPython(unittest.TestCase):
             destination=deos.NODE_TRACTION,
             source=deos.NODE_GROUND_CONTROL,
             message_class=deos.CLASS_COMMAND,
-            service=deos.SERVICE_TRACTION,
-            command=deos.CMD_TRACTION_SET_GEAR,
+            service=deos.SERVICE_MOTION,
+            command=deos.CMD_MOTION_CMD_VEL,
             payload=b"\x01",
         )
         wire = msg.encode()
@@ -135,20 +146,20 @@ class TestDeosProtocolPython(unittest.TestCase):
             destination=deos.NODE_TRACTION,
             source=deos.NODE_GROUND_CONTROL,
             message_class=deos.CLASS_COMMAND,
-            service=deos.SERVICE_TRACTION,
-            command=deos.CMD_TRACTION_SET_GEAR,
+            service=deos.SERVICE_MOTION,
+            command=deos.CMD_MOTION_CMD_VEL,
             payload=b"\x01",
         )
         reg = deos.DeosRegistry(deos.NODE_TRACTION)
         calls = []
         self.assertEqual(
-            reg.register_for_node(deos.NODE_GLOBAL_BROADCAST, deos.CLASS_COMMAND, deos.SERVICE_TRACTION,
-                                  deos.CMD_TRACTION_SET_GEAR, lambda _m: calls.append("wildcard")),
+            reg.register_for_node(deos.NODE_GLOBAL_BROADCAST, deos.CLASS_COMMAND, deos.SERVICE_MOTION,
+                                  deos.CMD_MOTION_CMD_VEL, lambda _m: calls.append("wildcard")),
             0,
         )
         self.assertEqual(
-            reg.register(deos.CLASS_COMMAND, deos.SERVICE_TRACTION,
-                         deos.CMD_TRACTION_SET_GEAR, lambda _m: calls.append("exact")),
+            reg.register(deos.CLASS_COMMAND, deos.SERVICE_MOTION,
+                         deos.CMD_MOTION_CMD_VEL, lambda _m: calls.append("exact")),
             0,
         )
         self.assertEqual(reg.dispatch(msg), 1)

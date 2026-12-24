@@ -122,8 +122,8 @@ static void test_registry_dispatch_and_find() {
     deos_message_t unicast{};
     unicast.destination = DEOS_NODE_TRACTION;
     unicast.message_class = DEOS_CLASS_COMMAND;
-    unicast.service = DEOS_SERVICE_TRACTION;
-    unicast.command = DEOS_CMD_TRACTION_SET_GEAR;
+    unicast.service = DEOS_SERVICE_MOTION;
+    unicast.command = DEOS_CMD_MOTION_CMD_VEL;
 
     deos_message_t other_unicast = unicast;
     other_unicast.destination = DEOS_NODE_STEERING;
@@ -137,7 +137,7 @@ static void test_registry_dispatch_and_find() {
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_INVALID, DEOS_CLASS_COMMAND,
-                                               DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                               DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == -EINVAL);
     }
 
@@ -147,18 +147,18 @@ static void test_registry_dispatch_and_find() {
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
-                                               DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                               DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                wildcard_handler, &log) == 0);
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
-                                               DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                               DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == 0);
 
         void* ud = nullptr;
         assert(deos_registry_find(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
-                                  DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                  DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                   &ud) == exact_handler);
         assert(deos_registry_find(&reg, DEOS_NODE_STEERING, DEOS_CLASS_COMMAND,
-                                  DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                  DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                   &ud) == wildcard_handler);
 
         assert(deos_registry_dispatch(&reg, &unicast) == 1);
@@ -179,10 +179,10 @@ static void test_registry_dispatch_and_find() {
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
-                                               DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                               DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == 0);
         assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
-                                               DEOS_SERVICE_TRACTION, DEOS_CMD_TRACTION_SET_GEAR,
+                                               DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                wildcard_handler, &log) == 0);
 
         assert(deos_registry_dispatch(&reg, &unicast) == 1);

@@ -121,41 +121,49 @@ struct deos_node_info_payload {
 } __attribute__((packed));
 
 /*
- * TRACTION Command Payloads
+ * MOTION Command Payloads (Service 0x09)
  */
-struct deos_traction_target_payload {
-    uint16_t target_speed; /* 0.01 m/s */
-    int16_t  target_accel; /* 0.01 m/s^2 */
+struct deos_motion_cmd_vel_payload {
+    int16_t linear_x;  /* 0.001 m/s  (mm/s),   signed: + forward, - reverse (-32.768..+32.767 m/s)  */
+    int16_t angular_z; /* 0.001 rad/s (mrad/s), signed: REP-103 + Left, - Right (-32.768..+32.767 rad/s) */
 } __attribute__((packed));
 
-struct deos_traction_gear_payload {
-    uint8_t gear; /* deos_traction_gear_t */
+struct deos_motion_linear_vel_payload {
+    int16_t linear_x;     /* 0.001 m/s (mm/s), signed: + forward, - reverse */
+    int16_t target_accel; /* 0.01 m/s^2 */
 } __attribute__((packed));
 
+struct deos_motion_angular_vel_payload {
+    int16_t angular_z; /* 0.001 rad/s (mrad/s), signed */
+} __attribute__((packed));
+
+struct deos_motion_steering_angle_payload {
+    int16_t  target_angle;            /* 0.01 deg */
+    uint16_t target_angular_velocity; /* 0.01 deg/s */
+} __attribute__((packed));
+
+struct deos_motion_brake_payload {
+    uint16_t target_brake_demand; /* 0.01 % */
+    int16_t  target_deceleration; /* 0.01 m/s^2 */
+} __attribute__((packed));
+
+/*
+ * TRACTION Command Payloads (Service 0x01)
+ */
 struct deos_traction_torque_limit_payload {
     uint16_t torque_limit; /* 0.01 % (0..10000) */
 } __attribute__((packed));
 
 /*
- * STEERING Command Payloads
+ * STEERING Command Payloads (Service 0x02)
  */
-struct deos_steering_target_payload {
-    int16_t  target_angle;            /* 0.01 deg */
-    uint16_t target_angular_velocity; /* 0.01 deg/s */
-} __attribute__((packed));
-
 struct deos_steering_mode_payload {
     uint8_t mode;
 } __attribute__((packed));
 
 /*
- * BRAKE Command Payloads
+ * BRAKE Command Payloads (Service 0x03)
  */
-struct deos_brake_target_payload {
-    uint16_t target_brake_demand; /* 0.01 % */
-    int16_t  target_deceleration; /* 0.01 m/s^2 */
-} __attribute__((packed));
-
 struct deos_brake_mode_payload {
     uint8_t mode;
 } __attribute__((packed));
@@ -251,11 +259,11 @@ struct deos_calibration_save_payload {
  * TRACTION Status Payload
  */
 struct deos_traction_status_payload {
-    uint16_t current_speed;     /* 0.01 m/s */
+    int16_t  current_speed;     /* 0.001 m/s (mm/s), signed: + forward, - reverse */
     uint16_t motor_current;     /* 0.1 A */
     int16_t  inverter_temp;     /* 0.1 degC */
     int16_t  motor_temp;        /* 0.1 degC */
-    uint8_t  current_gear;      /* deos_traction_gear_t */
+    uint8_t  reserved;          /* 0x00 (formerly current_gear - reserved) */
     uint8_t  wheel_slip_state;
 } __attribute__((packed));
 

@@ -122,7 +122,8 @@ typedef enum {
     DEOS_SERVICE_CALIBRATION  = 0x05,
     DEOS_SERVICE_DIAGNOSTIC   = 0x06,
     DEOS_SERVICE_SENSORS      = 0x07,
-    DEOS_SERVICE_LIGHTING     = 0x08
+    DEOS_SERVICE_LIGHTING     = 0x08,
+    DEOS_SERVICE_MOTION       = 0x09
 } deos_service_id_t;
 
 /*
@@ -147,22 +148,12 @@ typedef enum {
  * TRACTION Commands
  */
 typedef enum {
-    DEOS_CMD_TRACTION_SET_TARGET_SPEED = 0x01,
+    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_LINEAR_VEL = 0x02) */
     DEOS_CMD_TRACTION_GET_STATUS       = 0x02,
     /* 0x03 reserved */
-    DEOS_CMD_TRACTION_SET_GEAR         = 0x04,
+    /* 0x04 reserved (formerly SET_GEAR - unused) */
     DEOS_CMD_TRACTION_SET_TORQUE_LIMIT = 0x05
 } deos_traction_command_t;
-
-/*
- * TRACTION Gears
- */
-typedef enum {
-    DEOS_GEAR_NEUTRAL = 0x00,
-    DEOS_GEAR_DRIVE   = 0x01,
-    DEOS_GEAR_REVERSE = 0x02,
-    DEOS_GEAR_PARK    = 0x03
-} deos_traction_gear_t;
 
 /*
  * TRACTION Parameters
@@ -187,7 +178,7 @@ typedef enum {
  * STEERING Commands
  */
 typedef enum {
-    DEOS_CMD_STEERING_SET_TARGET_ANGLE = 0x01,
+    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_STEERING_ANGLE = 0x04) */
     DEOS_CMD_STEERING_GET_STATUS       = 0x02,
     /* 0x03 reserved */
     DEOS_CMD_STEERING_SET_MODE         = 0x04
@@ -223,7 +214,7 @@ typedef enum {
  * BRAKE Commands
  */
 typedef enum {
-    DEOS_CMD_BRAKE_SET_TARGET   = 0x01,
+    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_BRAKE = 0x05) */
     DEOS_CMD_BRAKE_GET_STATUS   = 0x02,
     /* 0x03 reserved */
     DEOS_CMD_BRAKE_SET_MODE     = 0x04,
@@ -353,6 +344,18 @@ typedef enum {
     DEOS_LIGHT_TURN_RIGHT = 0x04, /* Sag Sinyal */
     DEOS_LIGHT_ALL        = 0xFF  /* Tum Isiklar */
 } deos_light_id_t;
+
+/*
+ * MOTION Commands (Service 0x09)
+ * Unified vehicle-level kinematic and single-axis motion setpoints.
+ */
+typedef enum {
+    DEOS_CMD_MOTION_CMD_VEL            = 0x01, /* Unified raw /cmd_vel: linear_x (0.001 m/s) + angular_z (0.001 rad/s) */
+    DEOS_CMD_MOTION_SET_LINEAR_VEL     = 0x02, /* Speed-only setpoint: linear_x (0.001 m/s) + target_accel (0.01 m/s^2) */
+    DEOS_CMD_MOTION_SET_ANGULAR_VEL    = 0x03, /* Yaw-rate-only setpoint: angular_z (0.001 rad/s) */
+    DEOS_CMD_MOTION_SET_STEERING_ANGLE = 0x04, /* Direct wheel-angle setpoint: target_angle (0.01 deg) + max_rate (0.01 deg/s) */
+    DEOS_CMD_MOTION_SET_BRAKE          = 0x05  /* Braking setpoint: target_brake_demand (0.01 %) + target_decel (0.01 m/s^2) */
+} deos_motion_command_t;
 
 /*
  * LIGHTING Durum Kodlari

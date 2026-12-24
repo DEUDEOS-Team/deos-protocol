@@ -117,6 +117,7 @@ const char *deos_service_name(uint8_t service)
         case DEOS_SERVICE_DIAGNOSTIC:  return "DIAGNOSTIC";
         case DEOS_SERVICE_SENSORS:     return "SENSORS";
         case DEOS_SERVICE_LIGHTING:    return "LIGHTING";
+        case DEOS_SERVICE_MOTION:      return "MOTION";
         default:                       return "UNKNOWN_SVC";
     }
 }
@@ -158,16 +159,13 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
             break;
         case DEOS_SERVICE_TRACTION:
             switch (cmd) {
-                case DEOS_CMD_TRACTION_SET_TARGET_SPEED: return "SET_TARGET_SPEED";
                 case DEOS_CMD_TRACTION_GET_STATUS:       return "GET_STATUS";
-                case DEOS_CMD_TRACTION_SET_GEAR:         return "SET_GEAR";
                 case DEOS_CMD_TRACTION_SET_TORQUE_LIMIT: return "SET_TORQUE_LIMIT";
                 default: break;
             }
             break;
         case DEOS_SERVICE_STEERING:
             switch (cmd) {
-                case DEOS_CMD_STEERING_SET_TARGET_ANGLE: return "SET_TARGET_ANGLE";
                 case DEOS_CMD_STEERING_GET_STATUS:       return "GET_STATUS";
                 case DEOS_CMD_STEERING_SET_MODE:         return "SET_MODE";
                 default: break;
@@ -175,11 +173,20 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
             break;
         case DEOS_SERVICE_BRAKE:
             switch (cmd) {
-                case DEOS_CMD_BRAKE_SET_TARGET:  return "SET_TARGET";
                 case DEOS_CMD_BRAKE_GET_STATUS:  return "GET_STATUS";
                 case DEOS_CMD_BRAKE_SET_MODE:    return "SET_MODE";
                 case DEOS_CMD_BRAKE_SET_PARK:    return "SET_PARK";
                 case DEOS_CMD_BRAKE_SET_PREFILL: return "SET_PREFILL";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_MOTION:
+            switch (cmd) {
+                case DEOS_CMD_MOTION_CMD_VEL:            return "CMD_VEL";
+                case DEOS_CMD_MOTION_SET_LINEAR_VEL:     return "SET_LINEAR_VEL";
+                case DEOS_CMD_MOTION_SET_ANGULAR_VEL:    return "SET_ANGULAR_VEL";
+                case DEOS_CMD_MOTION_SET_STEERING_ANGLE: return "SET_STEERING_ANGLE";
+                case DEOS_CMD_MOTION_SET_BRAKE:          return "SET_BRAKE";
                 default: break;
             }
             break;
