@@ -82,6 +82,7 @@ _SHORT_ALIAS_PREFIXES = (
     "MODE_",
     "RESULT_",
     "DTC_",
+    "OTA_",
 )
 
 def _load_c_constants() -> Dict[str, int]:
@@ -97,7 +98,7 @@ def _load_c_constants() -> Dict[str, int]:
     ]
 
     comment_re = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
-    define_re  = re.compile(r"^\s*#define\s+(DEOS_[A-Z0-9_]+)\s+(0[xX][0-9a-fA-F]+|\d+)\b", re.MULTILINE)
+    define_re  = re.compile(r"^\s*#define\s+(DEOS_[A-Z0-9_]+)\s+(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\b", re.MULTILINE)
     enum_re    = re.compile(r"\b(DEOS_[A-Z0-9_]+)\s*=\s*(0[xX][0-9a-fA-F]+|\d+)\b")
 
     constants: Dict[str, int] = {}
@@ -109,6 +110,13 @@ def _load_c_constants() -> Dict[str, int]:
             constants[name] = int(val_str, 0)
         for name, val_str in enum_re.findall(text):
             constants[name] = int(val_str, 0)
+
+    # Bitmask makro ifadeleri (1U << N)
+    shift_re = re.compile(r"^\s*#define\s+(DEOS_[A-Z0-9_]+)\s+\(\s*1[uU]?\s*<<\s*(\d+)\s*\)", re.MULTILINE)
+    for hdr in header_files:
+        text = comment_re.sub("", hdr.read_text(encoding="utf-8"))
+        for name, bit_str in shift_re.findall(text):
+            constants[name] = 1 << int(bit_str)
 
     # Kısa takma adları (ör. DEOS_CMD_MOTION_CMD_VEL -> CMD_MOTION_CMD_VEL) otomatik üret
     aliases: Dict[str, int] = {}

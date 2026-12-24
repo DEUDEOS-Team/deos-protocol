@@ -35,6 +35,15 @@ static_assert(sizeof(struct deos_imu_all_payload) == 18, "deos_imu_all_payload m
 static_assert(sizeof(struct deos_imu_vec3_payload) == 6, "deos_imu_vec3_payload must be 6 B");
 static_assert(sizeof(struct deos_lighting_status_payload) == 6, "deos_lighting_status_payload must be 6 B");
 static_assert(sizeof(struct deos_lighting_set_payload) == 2, "deos_lighting_set_payload must be 2 B");
+static_assert(sizeof(struct deos_ota_status_payload) == 16, "deos_ota_status_payload must be 16 B");
+static_assert(sizeof(struct deos_ota_begin_payload) == 12, "deos_ota_begin_payload must be 12 B");
+static_assert(sizeof(struct deos_ota_begin_resp_payload) == 11, "deos_ota_begin_resp_payload must be 11 B");
+static_assert(sizeof(struct deos_ota_data_hdr) == 6, "deos_ota_data_hdr must be 6 B");
+static_assert(sizeof(struct deos_ota_data_resp_payload) == 4, "deos_ota_data_resp_payload must be 4 B");
+static_assert(sizeof(struct deos_ota_finish_payload) == 32, "deos_ota_finish_payload must be 32 B");
+static_assert(sizeof(struct deos_ota_reboot_payload) == 2, "deos_ota_reboot_payload must be 2 B");
+static_assert(sizeof(struct deos_ota_data_hdr) + DEOS_OTA_MAX_CHUNK_DATA <= DEOS_MAX_PAYLOAD_LEN,
+              "OTA_DATA packet must fit inside DEOS_MAX_PAYLOAD_LEN");
 
 struct DispatchLog {
     std::vector<const char*> calls;
@@ -135,6 +144,15 @@ static void test_frame_encode_decode() {
     assert(std::strcmp(deos_class_name(DEOS_CLASS_SETPOINT), "SETPOINT") == 0);
     assert(std::strcmp(deos_service_name(DEOS_SERVICE_PARAMETERS), "PARAMETERS") == 0);
     assert(std::strcmp(deos_service_name(DEOS_SERVICE_IMU), "IMU") == 0);
+    assert(std::strcmp(deos_service_name(DEOS_SERVICE_OTA), "OTA") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_BEGIN), "BEGIN") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_DATA), "DATA") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_FINISH), "FINISH") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_REBOOT), "REBOOT") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_CONFIRM), "CONFIRM") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_OTA, DEOS_CMD_OTA_ABORT), "ABORT") == 0);
+    assert(std::strcmp(deos_dtc_name(DEOS_DTC_OTA_INTEGRITY_FAILED), "OTA_INTEGRITY_FAILED") == 0);
+    assert(std::strcmp(deos_dtc_name(DEOS_DTC_OTA_ROLLBACK_DETECTED), "OTA_ROLLBACK_DETECTED") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_IMU, DEOS_CMD_IMU_ALL_DATA), "ALL_DATA") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL), "ACCEL") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_PARAMETERS, DEOS_CMD_PARAM_READ), "READ") == 0);

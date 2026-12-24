@@ -346,6 +346,57 @@ struct deos_lighting_set_payload {
     uint8_t state;    /* 0: OFF, 1: ON/ACTIVE */
 } __attribute__((packed));
 
+/*
+ * OTA / Bootloader Payloads (Service 0x0B — Little-Endian)
+ */
+struct deos_ota_status_payload {
+    uint8_t  ota_state;          /* deos_ota_state_t */
+    uint8_t  last_error;         /* deos_ota_err_t */
+    uint8_t  flags;              /* DEOS_OTA_STATUS_FLAG_* */
+    uint8_t  hw_type;            /* DEOS_HW_TYPE_* */
+    uint32_t bytes_written;      /* Bytes written to slot1 in current/last session */
+    uint32_t expected_size;      /* Total image size from OTA_BEGIN */
+    uint8_t  fw_major;           /* Running slot0 firmware major */
+    uint8_t  fw_minor;           /* Running slot0 firmware minor */
+    uint8_t  fw_patch;           /* Running slot0 firmware patch */
+    uint8_t  active_session_src; /* Session owner node_id (0x00 if none) */
+} __attribute__((packed));
+
+struct deos_ota_begin_payload {
+    uint32_t image_size;       /* Total signed image size in bytes */
+    uint8_t  target_node_id;   /* Must match target primary node_id */
+    uint8_t  expected_hw_type; /* Must match target DEOS_HW_TYPE_* */
+    uint8_t  fw_major;
+    uint8_t  fw_minor;
+    uint8_t  fw_patch;
+    uint8_t  flags;            /* DEOS_OTA_BEGIN_FLAG_* */
+    uint16_t reserved;         /* 0x0000 */
+} __attribute__((packed));
+
+struct deos_ota_begin_resp_payload {
+    uint16_t max_chunk_size; /* DEOS_OTA_MAX_CHUNK_DATA (52) */
+    uint8_t  window_size;    /* 1 (Stop-and-Wait) */
+    uint32_t resume_offset;  /* 0 for fresh session */
+    uint32_t slot_capacity;  /* Total slot1 partition size in bytes */
+} __attribute__((packed));
+
+struct deos_ota_data_hdr {
+    uint32_t offset;      /* Byte offset inside firmware image */
+    uint16_t chunk_crc16; /* CRC-16/CCITT-FALSE over [offset_le(4B) || data(N B)] */
+} __attribute__((packed));
+
+struct deos_ota_data_resp_payload {
+    uint32_t next_expected_offset; /* Next contiguous offset expected by target */
+} __attribute__((packed));
+
+struct deos_ota_finish_payload {
+    uint8_t sha256[32]; /* SHA-256 digest of complete firmware image */
+} __attribute__((packed));
+
+struct deos_ota_reboot_payload {
+    uint16_t delay_ms; /* Cold reboot delay in ms (0 -> 300 ms, clamped 100..5000) */
+} __attribute__((packed));
+
 #ifdef __cplusplus
 }
 #endif

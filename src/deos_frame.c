@@ -118,6 +118,7 @@ const char *deos_service_name(uint8_t service)
         case DEOS_SERVICE_BMS:         return "BMS";
         case DEOS_SERVICE_IMU:         return "IMU";
         case DEOS_SERVICE_LIGHTING:    return "LIGHTING";
+        case DEOS_SERVICE_OTA:         return "OTA";
         default:                       return "UNKNOWN_SVC";
     }
 }
@@ -229,6 +230,18 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
             switch (cmd) {
                 case DEOS_CMD_LIGHTING_STATUS:    return "STATUS";
                 case DEOS_CMD_LIGHTING_SET_LIGHT: return "SET_LIGHT";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_OTA:
+            switch (cmd) {
+                case DEOS_CMD_OTA_STATUS:  return "STATUS";
+                case DEOS_CMD_OTA_BEGIN:   return "BEGIN";
+                case DEOS_CMD_OTA_DATA:    return "DATA";
+                case DEOS_CMD_OTA_FINISH:  return "FINISH";
+                case DEOS_CMD_OTA_REBOOT:  return "REBOOT";
+                case DEOS_CMD_OTA_CONFIRM: return "CONFIRM";
+                case DEOS_CMD_OTA_ABORT:   return "ABORT";
                 default: break;
             }
             break;
@@ -378,6 +391,13 @@ const char *deos_dtc_name(uint16_t dtc_id)
         case DEOS_DTC_CAL_STORAGE_ERROR:          return "CAL_STORAGE_ERROR";
         case DEOS_DTC_CAL_DATA_CORRUPT:           return "CAL_DATA_CORRUPT";
         case DEOS_DTC_CAL_UNCALIBRATED:           return "CAL_UNCALIBRATED";
+        /* OTA / Bootloader */
+        case DEOS_DTC_OTA_SESSION_REJECTED:       return "OTA_SESSION_REJECTED";
+        case DEOS_DTC_OTA_CHUNK_CRC_ERR:          return "OTA_CHUNK_CRC_ERR";
+        case DEOS_DTC_OTA_FLASH_WRITE_ERR:        return "OTA_FLASH_WRITE_ERR";
+        case DEOS_DTC_OTA_INTEGRITY_FAILED:       return "OTA_INTEGRITY_FAILED";
+        case DEOS_DTC_OTA_BAD_OFFSET:             return "OTA_BAD_OFFSET";
+        case DEOS_DTC_OTA_ROLLBACK_DETECTED:      return "OTA_ROLLBACK_DETECTED";
         default:                                    return "UNKNOWN_DTC";
     }
 }

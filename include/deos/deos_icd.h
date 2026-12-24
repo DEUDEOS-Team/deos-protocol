@@ -135,7 +135,10 @@ typedef enum {
     DEOS_SERVICE_BRAKE       = 0x07,
     DEOS_SERVICE_BMS         = 0x08,
     DEOS_SERVICE_IMU         = 0x09,
-    DEOS_SERVICE_LIGHTING    = 0x0A
+    DEOS_SERVICE_LIGHTING    = 0x0A,
+
+    /* Bootloader / OTA Firmware Update Service */
+    DEOS_SERVICE_OTA         = 0x0B
 } deos_service_id_t;
 
 /*
@@ -371,6 +374,50 @@ typedef enum {
 } deos_light_state_t;
 
 /*
+ * OTA / Bootloader Commands, States & Flags (Service 0x0B — Pattern A, Unicast-only)
+ */
+#define DEOS_OTA_MAX_CHUNK_DATA 52U /* 6B hdr + 52B data = 58B <= 60B */
+
+#define DEOS_OTA_STATUS_FLAG_CONFIRMED       (1U << 0) /* Running slot0 image confirmed in MCUboot */
+#define DEOS_OTA_STATUS_FLAG_UPGRADE_PENDING (1U << 1) /* slot1 verified & marked for swap on reboot */
+#define DEOS_OTA_STATUS_FLAG_ENABLED         (1U << 2) /* CONFIG_DEOS_OTA enabled on target node */
+
+#define DEOS_OTA_BEGIN_FLAG_PERMANENT        (1U << 0) /* 0=TEST (auto-rollback), 1=PERMANENT */
+
+typedef enum {
+    DEOS_CMD_OTA_STATUS  = 0x01, /* REQUEST (0B) -> RESPONSE [res, 16B]; STATUS (16B) */
+    DEOS_CMD_OTA_BEGIN   = 0x02, /* COMMAND (12B) -> RESPONSE [res, 11B] */
+    DEOS_CMD_OTA_DATA    = 0x03, /* COMMAND (6+NB, 1<=N<=52) -> RESPONSE [res, 4B] */
+    DEOS_CMD_OTA_FINISH  = 0x04, /* COMMAND (32B SHA-256) -> RESPONSE [res, 4B] */
+    DEOS_CMD_OTA_REBOOT  = 0x05, /* COMMAND (2B delay_ms) -> RESPONSE [res] */
+    DEOS_CMD_OTA_CONFIRM = 0x06, /* COMMAND (0B) -> RESPONSE [res, 1B confirmed] */
+    DEOS_CMD_OTA_ABORT   = 0x07  /* COMMAND (0B) -> RESPONSE [res] */
+} deos_ota_command_t;
+
+typedef enum {
+    DEOS_OTA_STATE_IDLE            = 0x00,
+    DEOS_OTA_STATE_ERASING         = 0x01,
+    DEOS_OTA_STATE_RECEIVING       = 0x02,
+    DEOS_OTA_STATE_VERIFYING       = 0x03,
+    DEOS_OTA_STATE_READY_TO_REBOOT = 0x04,
+    DEOS_OTA_STATE_ERROR           = 0x05
+} deos_ota_state_t;
+
+typedef enum {
+    DEOS_OTA_ERR_NONE            = 0x00,
+    DEOS_OTA_ERR_BAD_STATE       = 0x01,
+    DEOS_OTA_ERR_BAD_TARGET      = 0x02,
+    DEOS_OTA_ERR_TOO_LARGE       = 0x03,
+    DEOS_OTA_ERR_CRC_MISMATCH    = 0x04,
+    DEOS_OTA_ERR_OFFSET_MISMATCH = 0x05,
+    DEOS_OTA_ERR_FLASH_ERROR     = 0x06,
+    DEOS_OTA_ERR_HASH_MISMATCH   = 0x07,
+    DEOS_OTA_ERR_BAD_HEADER      = 0x08,
+    DEOS_OTA_ERR_GUARD_REJECTED  = 0x09,
+    DEOS_OTA_ERR_ABORTED         = 0x0A
+} deos_ota_err_t;
+
+/*
  * State Registry
  */
 typedef enum {
@@ -579,7 +626,15 @@ typedef enum {
     DEOS_DTC_CAL_OVERCURRENT            = 0x0804, /* Kalibrasyon sirasinda asiri akim */
     DEOS_DTC_CAL_STORAGE_ERROR          = 0x0805, /* Kalibrasyon sonucu NVS'ye yazilamadi */
     DEOS_DTC_CAL_DATA_CORRUPT           = 0x0806, /* Kayitli kalibrasyon verisi CRC/butunluk hatali */
-    DEOS_DTC_CAL_UNCALIBRATED           = 0x0807  /* Dugum henuz kalibre edilmemis */
+    DEOS_DTC_CAL_UNCALIBRATED           = 0x0807, /* Dugum henuz kalibre edilmemis */
+
+    /* --- OTA / Bootloader Hatalari (0x0900 - 0x09FF) --- */
+    DEOS_DTC_OTA_SESSION_REJECTED       = 0x0900, /* OTA on kosullari saglanmadi (durum/mod/hedef/boyut) */
+    DEOS_DTC_OTA_CHUNK_CRC_ERR          = 0x0901, /* OTA veri parcasi CRC-16 hatasi */
+    DEOS_DTC_OTA_FLASH_WRITE_ERR        = 0x0902, /* slot1 flash silme/yazma hatasi */
+    DEOS_DTC_OTA_INTEGRITY_FAILED       = 0x0903, /* SHA-256 veya MCUboot baslik butunluk hatasi */
+    DEOS_DTC_OTA_BAD_OFFSET             = 0x0904, /* OTA veri parcasi ofset sirasi hatasi */
+    DEOS_DTC_OTA_ROLLBACK_DETECTED      = 0x0905  /* Onaylanamayan firmware sonrasi onceki surume donuldu */
 } deos_dtc_id_t;
 
 /*
