@@ -40,6 +40,8 @@ def _find_or_build_library() -> ctypes.CDLL:
                 # Eski önbelleklenmiş .so sürümlerini ele (v2.0 typed registry kontrolü)
                 if (hasattr(lib, "deos_registry_sizeof") and
                         hasattr(lib, "deos_registry_register_telemetry_for_node") and
+                        hasattr(lib, "deos_dtc_name") and
+                        hasattr(lib, "deos_dtc_state_name") and
                         hasattr(lib, "deos_cal_routine_name")):
                     return lib
             except Exception:
@@ -79,7 +81,7 @@ _SHORT_ALIAS_PREFIXES = (
     "STATE_",
     "MODE_",
     "RESULT_",
-    "FAULT_",
+    "DTC_",
 )
 
 def _load_c_constants() -> Dict[str, int]:
@@ -174,11 +176,14 @@ _lib.deos_class_name.restype    = ctypes.c_char_p
 _lib.deos_command_name.argtypes = [ctypes.c_uint8, ctypes.c_uint8]
 _lib.deos_command_name.restype  = ctypes.c_char_p
 
-_lib.deos_fault_name.argtypes          = [ctypes.c_uint16]
-_lib.deos_fault_name.restype           = ctypes.c_char_p
+_lib.deos_dtc_name.argtypes          = [ctypes.c_uint16]
+_lib.deos_dtc_name.restype           = ctypes.c_char_p
 
-_lib.deos_fault_severity_name.argtypes = [ctypes.c_int]
-_lib.deos_fault_severity_name.restype  = ctypes.c_char_p
+_lib.deos_dtc_severity_name.argtypes = [ctypes.c_int]
+_lib.deos_dtc_severity_name.restype  = ctypes.c_char_p
+
+_lib.deos_dtc_state_name.argtypes    = [ctypes.c_int]
+_lib.deos_dtc_state_name.restype     = ctypes.c_char_p
 
 _lib.deos_cal_routine_name.argtypes = [ctypes.c_uint8]
 _lib.deos_cal_routine_name.restype  = ctypes.c_char_p
@@ -460,12 +465,16 @@ def get_i32_le(data: bytes) -> int:
     return _lib.deos_get_i32_le(data[:4])
 
 
-def fault_name(fault_id: int) -> str:
-    return _lib.deos_fault_name(int(fault_id)).decode("utf-8")
+def dtc_name(dtc_id: int) -> str:
+    return _lib.deos_dtc_name(int(dtc_id)).decode("utf-8")
 
 
-def fault_severity_name(severity: int) -> str:
-    return _lib.deos_fault_severity_name(int(severity)).decode("utf-8")
+def dtc_severity_name(severity: int) -> str:
+    return _lib.deos_dtc_severity_name(int(severity)).decode("utf-8")
+
+
+def dtc_state_name(state: int) -> str:
+    return _lib.deos_dtc_state_name(int(state)).decode("utf-8")
 
 
 def cal_routine_name(routine_id: int) -> str:

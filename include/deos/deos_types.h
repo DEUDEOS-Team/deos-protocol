@@ -149,12 +149,12 @@ struct deos_node_info_payload {
 /*
  * DIAGNOSTIC Payloads (Service 0x01)
  */
-struct deos_diagnostic_fault_payload {
-    uint16_t fault_id;
+struct deos_dtc_record_payload {
+    uint16_t dtc_id;
     uint8_t  severity;
     uint8_t  state;
     uint16_t occurrence_count;
-    uint32_t last_occurrence_time; /* ms */
+    uint32_t last_occurrence_ms;
 } __attribute__((packed));
 
 struct deos_diag_net_stats_resp_payload {
@@ -187,7 +187,7 @@ struct deos_calibration_status_payload {
     uint8_t  active_routine; /* deos_cal_routine_id_t */
     uint8_t  progress_pct;   /* 0..100 */
     uint8_t  step_id;        /* Routine-specific sub-step index */
-    uint16_t last_fault_id;  /* 0x0800+ fault ID on failure, else 0x0000 */
+    uint16_t last_dtc_id;    /* 0x0800+ DTC ID on failure, else 0x0000 */
     uint16_t valid_mask;     /* Bitmask of routines with valid persisted data */
 } __attribute__((packed));
 

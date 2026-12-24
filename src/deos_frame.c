@@ -152,10 +152,9 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
             break;
         case DEOS_SERVICE_DIAGNOSTIC:
             switch (cmd) {
-                case DEOS_CMD_DIAG_FAULTS:       return "FAULTS";
-                case DEOS_CMD_DIAG_CLEAR_FAULTS: return "CLEAR_FAULTS";
-                case DEOS_CMD_DIAG_NET_STATS:    return "NET_STATS";
-                case DEOS_CMD_DIAG_FAULT_EVENT:  return "FAULT_EVENT";
+                case DEOS_CMD_DIAG_DTC:        return "DTC";
+                case DEOS_CMD_DIAG_CLEAR_DTCS: return "CLEAR_DTCS";
+                case DEOS_CMD_DIAG_NET_STATS:  return "NET_STATS";
                 default: break;
             }
             break;
@@ -239,158 +238,168 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
     return "UNKNOWN_CMD";
 }
 
-const char *deos_fault_name(uint16_t fault_id)
+const char *deos_dtc_name(uint16_t dtc_id)
 {
-    switch (fault_id) {
-        case DEOS_FAULT_ID_END_OF_LIST:             return "END_OF_LIST";
+    switch (dtc_id) {
+        case DEOS_DTC_ID_END_OF_LIST:             return "END_OF_LIST";
         /* System */
-        case DEOS_FAULT_INTERNAL_SOFTWARE_ERROR:    return "INTERNAL_SOFTWARE_ERROR";
-        case DEOS_FAULT_WATCHDOG_RESET:             return "WATCHDOG_RESET";
-        case DEOS_FAULT_INVALID_CONFIGURATION:      return "INVALID_CONFIGURATION";
-        case DEOS_FAULT_COMMUNICATION_TIMEOUT:      return "COMMUNICATION_TIMEOUT";
-        case DEOS_FAULT_LOCAL_STORAGE_ERROR:        return "LOCAL_STORAGE_ERROR";
-        case DEOS_FAULT_ESTOP_TRIGGERED:            return "ESTOP_TRIGGERED";
-        case DEOS_FAULT_MEMORY_ALLOCATION_FAILED:   return "MEMORY_ALLOCATION_FAILED";
-        case DEOS_FAULT_WATCHDOG_INIT_FAILED:       return "WATCHDOG_INIT_FAILED";
-        case DEOS_FAULT_ESTOP_HARDWARE_FAULT:       return "ESTOP_HARDWARE_FAULT";
-        case DEOS_FAULT_AUTONOMY_TIMEOUT:           return "AUTONOMY_TIMEOUT";
-        case DEOS_FAULT_STATE_TRANSITION_REJECTED:  return "STATE_TRANSITION_REJECTED";
+        case DEOS_DTC_INTERNAL_SOFTWARE_ERROR:    return "INTERNAL_SOFTWARE_ERROR";
+        case DEOS_DTC_WATCHDOG_RESET:             return "WATCHDOG_RESET";
+        case DEOS_DTC_INVALID_CONFIGURATION:      return "INVALID_CONFIGURATION";
+        case DEOS_DTC_COMMUNICATION_TIMEOUT:      return "COMMUNICATION_TIMEOUT";
+        case DEOS_DTC_LOCAL_STORAGE_ERROR:        return "LOCAL_STORAGE_ERROR";
+        case DEOS_DTC_ESTOP_TRIGGERED:            return "ESTOP_TRIGGERED";
+        case DEOS_DTC_MEMORY_ALLOCATION_FAILED:   return "MEMORY_ALLOCATION_FAILED";
+        case DEOS_DTC_WATCHDOG_INIT_FAILED:       return "WATCHDOG_INIT_FAILED";
+        case DEOS_DTC_ESTOP_HARDWARE_FAULT:       return "ESTOP_HARDWARE_FAULT";
+        case DEOS_DTC_AUTONOMY_TIMEOUT:           return "AUTONOMY_TIMEOUT";
+        case DEOS_DTC_STATE_TRANSITION_REJECTED:  return "STATE_TRANSITION_REJECTED";
         /* Subscriptions */
-        case DEOS_FAULT_SUB_TABLE_FULL:             return "SUB_TABLE_FULL";
-        case DEOS_FAULT_SUB_BROADCAST_REJECTED:     return "SUB_BROADCAST_REJECTED";
-        case DEOS_FAULT_SUB_MALFORMED_PAYLOAD:      return "SUB_MALFORMED_PAYLOAD";
-        case DEOS_FAULT_SUB_HANDLER_NOT_FOUND:      return "SUB_HANDLER_NOT_FOUND";
-        case DEOS_FAULT_SUB_DISPATCH_FAILED:        return "SUB_DISPATCH_FAILED";
+        case DEOS_DTC_SUB_TABLE_FULL:             return "SUB_TABLE_FULL";
+        case DEOS_DTC_SUB_BROADCAST_REJECTED:     return "SUB_BROADCAST_REJECTED";
+        case DEOS_DTC_SUB_MALFORMED_PAYLOAD:      return "SUB_MALFORMED_PAYLOAD";
+        case DEOS_DTC_SUB_HANDLER_NOT_FOUND:      return "SUB_HANDLER_NOT_FOUND";
+        case DEOS_DTC_SUB_DISPATCH_FAILED:        return "SUB_DISPATCH_FAILED";
         /* Router */
-        case DEOS_FAULT_ROUTER_NO_POLICY:           return "ROUTER_NO_POLICY";
-        case DEOS_FAULT_ROUTER_UNMAPPED_ROUTE:      return "ROUTER_UNMAPPED_ROUTE";
-        case DEOS_FAULT_ROUTER_TRP_UNAVAILABLE:     return "ROUTER_TRP_UNAVAILABLE";
-        case DEOS_FAULT_ROUTER_LOOPBACK_DETECTED:   return "ROUTER_LOOPBACK_DETECTED";
-        case DEOS_FAULT_ROUTER_QUEUE_FULL:          return "ROUTER_QUEUE_FULL";
-        case DEOS_FAULT_ROUTER_SOURCE_SPOOFING:     return "ROUTER_SOURCE_SPOOFING";
-        case DEOS_FAULT_ROUTER_ACCESS_DENIED:       return "ROUTER_ACCESS_DENIED";
-        case DEOS_FAULT_ROUTER_EMERGENCY_TX_FAILED: return "ROUTER_EMERGENCY_TX_FAILED";
+        case DEOS_DTC_ROUTER_NO_POLICY:           return "ROUTER_NO_POLICY";
+        case DEOS_DTC_ROUTER_UNMAPPED_ROUTE:      return "ROUTER_UNMAPPED_ROUTE";
+        case DEOS_DTC_ROUTER_TRP_UNAVAILABLE:     return "ROUTER_TRP_UNAVAILABLE";
+        case DEOS_DTC_ROUTER_LOOPBACK_DETECTED:   return "ROUTER_LOOPBACK_DETECTED";
+        case DEOS_DTC_ROUTER_QUEUE_FULL:          return "ROUTER_QUEUE_FULL";
+        case DEOS_DTC_ROUTER_SOURCE_SPOOFING:     return "ROUTER_SOURCE_SPOOFING";
+        case DEOS_DTC_ROUTER_ACCESS_DENIED:       return "ROUTER_ACCESS_DENIED";
+        case DEOS_DTC_ROUTER_EMERGENCY_TX_FAILED: return "ROUTER_EMERGENCY_TX_FAILED";
         /* Protocol */
-        case DEOS_FAULT_PROTOCOL_VERSION_MISMATCH:  return "PROTOCOL_VERSION_MISMATCH";
-        case DEOS_FAULT_FRAME_HEADER_TOO_SHORT:     return "FRAME_HEADER_TOO_SHORT";
-        case DEOS_FAULT_PAYLOAD_TOO_LARGE:          return "PAYLOAD_TOO_LARGE";
-        case DEOS_FAULT_FRAME_CRC_MISMATCH:         return "FRAME_CRC_MISMATCH";
-        case DEOS_FAULT_FRAME_DECODE_FAILED:        return "FRAME_DECODE_FAILED";
+        case DEOS_DTC_PROTOCOL_VERSION_MISMATCH:  return "PROTOCOL_VERSION_MISMATCH";
+        case DEOS_DTC_FRAME_HEADER_TOO_SHORT:     return "FRAME_HEADER_TOO_SHORT";
+        case DEOS_DTC_PAYLOAD_TOO_LARGE:          return "PAYLOAD_TOO_LARGE";
+        case DEOS_DTC_FRAME_CRC_MISMATCH:         return "FRAME_CRC_MISMATCH";
+        case DEOS_DTC_FRAME_DECODE_FAILED:        return "FRAME_DECODE_FAILED";
         /* CAN */
-        case DEOS_FAULT_CAN_DEV_NOT_READY:          return "CAN_DEV_NOT_READY";
-        case DEOS_FAULT_CAN_MODE_NOT_SUPPORTED:     return "CAN_MODE_NOT_SUPPORTED";
-        case DEOS_FAULT_CAN_FILTER_INSTALL_FAILED:  return "CAN_FILTER_INSTALL_FAILED";
-        case DEOS_FAULT_CAN_RX_QUEUE_FULL:          return "CAN_RX_QUEUE_FULL";
-        case DEOS_FAULT_CAN_TX_QUEUE_FULL:          return "CAN_TX_QUEUE_FULL";
-        case DEOS_FAULT_CAN_TX_SEND_FAILED:         return "CAN_TX_SEND_FAILED";
-        case DEOS_FAULT_CAN_FRAME_DECODE_ERR:       return "CAN_FRAME_DECODE_ERR";
-        case DEOS_FAULT_CAN_BUS_OFF:                return "CAN_BUS_OFF";
-        case DEOS_FAULT_CAN_EMERG_TX_QUEUE_FULL:    return "CAN_EMERG_TX_QUEUE_FULL";
+        case DEOS_DTC_CAN_DEV_NOT_READY:          return "CAN_DEV_NOT_READY";
+        case DEOS_DTC_CAN_MODE_NOT_SUPPORTED:     return "CAN_MODE_NOT_SUPPORTED";
+        case DEOS_DTC_CAN_FILTER_INSTALL_FAILED:  return "CAN_FILTER_INSTALL_FAILED";
+        case DEOS_DTC_CAN_RX_QUEUE_FULL:          return "CAN_RX_QUEUE_FULL";
+        case DEOS_DTC_CAN_TX_QUEUE_FULL:          return "CAN_TX_QUEUE_FULL";
+        case DEOS_DTC_CAN_TX_SEND_FAILED:         return "CAN_TX_SEND_FAILED";
+        case DEOS_DTC_CAN_FRAME_DECODE_ERR:       return "CAN_FRAME_DECODE_ERR";
+        case DEOS_DTC_CAN_BUS_OFF:                return "CAN_BUS_OFF";
+        case DEOS_DTC_CAN_EMERG_TX_QUEUE_FULL:    return "CAN_EMERG_TX_QUEUE_FULL";
         /* LoRa */
-        case DEOS_FAULT_LORA_DEV_NOT_READY:         return "LORA_DEV_NOT_READY";
-        case DEOS_FAULT_LORA_TX_QUEUE_FULL:         return "LORA_TX_QUEUE_FULL";
-        case DEOS_FAULT_LORA_RX_BUFFER_OVERFLOW:    return "LORA_RX_BUFFER_OVERFLOW";
-        case DEOS_FAULT_LORA_CRC_MISMATCH:          return "LORA_CRC_MISMATCH";
-        case DEOS_FAULT_LORA_FRAME_MALFORMED:       return "LORA_FRAME_MALFORMED";
-        case DEOS_FAULT_LORA_ACK_TIMEOUT:           return "LORA_ACK_TIMEOUT";
-        case DEOS_FAULT_LORA_UART_HW_ERR:           return "LORA_UART_HW_ERR";
-        case DEOS_FAULT_LORA_AUX_NOT_READY:         return "LORA_AUX_NOT_READY";
+        case DEOS_DTC_LORA_DEV_NOT_READY:         return "LORA_DEV_NOT_READY";
+        case DEOS_DTC_LORA_TX_QUEUE_FULL:         return "LORA_TX_QUEUE_FULL";
+        case DEOS_DTC_LORA_RX_BUFFER_OVERFLOW:    return "LORA_RX_BUFFER_OVERFLOW";
+        case DEOS_DTC_LORA_CRC_MISMATCH:          return "LORA_CRC_MISMATCH";
+        case DEOS_DTC_LORA_FRAME_MALFORMED:       return "LORA_FRAME_MALFORMED";
+        case DEOS_DTC_LORA_ACK_TIMEOUT:           return "LORA_ACK_TIMEOUT";
+        case DEOS_DTC_LORA_UART_HW_ERR:           return "LORA_UART_HW_ERR";
+        case DEOS_DTC_LORA_AUX_NOT_READY:         return "LORA_AUX_NOT_READY";
         /* Ethernet */
-        case DEOS_FAULT_ETH_LINK_DOWN:              return "ETH_LINK_DOWN";
-        case DEOS_FAULT_ETH_SOCKET_CREATE_FAILED:   return "ETH_SOCKET_CREATE_FAILED";
-        case DEOS_FAULT_ETH_SOCKET_BIND_FAILED:     return "ETH_SOCKET_BIND_FAILED";
-        case DEOS_FAULT_ETH_TX_QUEUE_FULL:          return "ETH_TX_QUEUE_FULL";
-        case DEOS_FAULT_ETH_TX_SEND_FAILED:         return "ETH_TX_SEND_FAILED";
-        case DEOS_FAULT_ETH_CLIENT_DISCONNECTED:    return "ETH_CLIENT_DISCONNECTED";
-        case DEOS_FAULT_ETH_FRAME_DECODE_ERR:       return "ETH_FRAME_DECODE_ERR";
-        case DEOS_FAULT_ETH_RX_RECV_FAILED:         return "ETH_RX_RECV_FAILED";
+        case DEOS_DTC_ETH_LINK_DOWN:              return "ETH_LINK_DOWN";
+        case DEOS_DTC_ETH_SOCKET_CREATE_FAILED:   return "ETH_SOCKET_CREATE_FAILED";
+        case DEOS_DTC_ETH_SOCKET_BIND_FAILED:     return "ETH_SOCKET_BIND_FAILED";
+        case DEOS_DTC_ETH_TX_QUEUE_FULL:          return "ETH_TX_QUEUE_FULL";
+        case DEOS_DTC_ETH_TX_SEND_FAILED:         return "ETH_TX_SEND_FAILED";
+        case DEOS_DTC_ETH_CLIENT_DISCONNECTED:    return "ETH_CLIENT_DISCONNECTED";
+        case DEOS_DTC_ETH_FRAME_DECODE_ERR:       return "ETH_FRAME_DECODE_ERR";
+        case DEOS_DTC_ETH_RX_RECV_FAILED:         return "ETH_RX_RECV_FAILED";
         /* Dispatcher */
-        case DEOS_FAULT_DISPATCH_TABLE_FULL:          return "DISPATCH_TABLE_FULL";
-        case DEOS_FAULT_DISPATCH_DUPLICATE_HANDLER:   return "DISPATCH_DUPLICATE_HANDLER";
-        case DEOS_FAULT_DISPATCH_HANDLER_NOT_FOUND:   return "DISPATCH_HANDLER_NOT_FOUND";
+        case DEOS_DTC_DISPATCH_TABLE_FULL:          return "DISPATCH_TABLE_FULL";
+        case DEOS_DTC_DISPATCH_DUPLICATE_HANDLER:   return "DISPATCH_DUPLICATE_HANDLER";
+        case DEOS_DTC_DISPATCH_HANDLER_NOT_FOUND:   return "DISPATCH_HANDLER_NOT_FOUND";
         /* Supervisor / Mode / Arming */
-        case DEOS_FAULT_ECU_TIMEOUT_TRACTION:         return "ECU_TIMEOUT_TRACTION";
-        case DEOS_FAULT_ECU_TIMEOUT_STEERING:         return "ECU_TIMEOUT_STEERING";
-        case DEOS_FAULT_ECU_TIMEOUT_BRAKE:            return "ECU_TIMEOUT_BRAKE";
-        case DEOS_FAULT_ECU_TIMEOUT_BMS_MAIN:         return "ECU_TIMEOUT_BMS_MAIN";
-        case DEOS_FAULT_ECU_TIMEOUT_BMS_AUX:          return "ECU_TIMEOUT_BMS_AUX";
-        case DEOS_FAULT_AUTONOMY_LINK_ABSENT:         return "AUTONOMY_LINK_ABSENT";
-        case DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL:       return "AUTONOMY_CMD_IN_MANUAL";
-        case DEOS_FAULT_ARMING_BLOCKED_ECU_NOT_READY: return "ARMING_BLOCKED_ECU_NOT_READY";
-        case DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION:  return "REMOTE_ECU_FAULT_ESCALATION";
-        case DEOS_FAULT_REMOTE_ESTOP_ESCALATION:      return "REMOTE_ESTOP_ESCALATION";
-        case DEOS_FAULT_ECU_SUBSCRIBE_REJECTED:       return "ECU_SUBSCRIBE_REJECTED";
-        case DEOS_FAULT_MODE_CHANGE_REJECTED:         return "MODE_CHANGE_REJECTED";
+        case DEOS_DTC_ECU_TIMEOUT_TRACTION:         return "ECU_TIMEOUT_TRACTION";
+        case DEOS_DTC_ECU_TIMEOUT_STEERING:         return "ECU_TIMEOUT_STEERING";
+        case DEOS_DTC_ECU_TIMEOUT_BRAKE:            return "ECU_TIMEOUT_BRAKE";
+        case DEOS_DTC_ECU_TIMEOUT_BMS_MAIN:         return "ECU_TIMEOUT_BMS_MAIN";
+        case DEOS_DTC_ECU_TIMEOUT_BMS_AUX:          return "ECU_TIMEOUT_BMS_AUX";
+        case DEOS_DTC_AUTONOMY_LINK_ABSENT:         return "AUTONOMY_LINK_ABSENT";
+        case DEOS_DTC_AUTONOMY_CMD_IN_MANUAL:       return "AUTONOMY_CMD_IN_MANUAL";
+        case DEOS_DTC_ARMING_BLOCKED_ECU_NOT_READY: return "ARMING_BLOCKED_ECU_NOT_READY";
+        case DEOS_DTC_REMOTE_ECU_FAULT_ESCALATION:  return "REMOTE_ECU_FAULT_ESCALATION";
+        case DEOS_DTC_REMOTE_ESTOP_ESCALATION:      return "REMOTE_ESTOP_ESCALATION";
+        case DEOS_DTC_ECU_SUBSCRIBE_REJECTED:       return "ECU_SUBSCRIBE_REJECTED";
+        case DEOS_DTC_MODE_CHANGE_REJECTED:         return "MODE_CHANGE_REJECTED";
         /* Traction */
-        case DEOS_FAULT_TRACTION_CMD_TIMEOUT:         return "TRACTION_CMD_TIMEOUT";
-        case DEOS_FAULT_TRACTION_INVERTER_FAULT:      return "TRACTION_INVERTER_FAULT";
-        case DEOS_FAULT_TRACTION_OVERCURRENT:         return "TRACTION_OVERCURRENT";
-        case DEOS_FAULT_TRACTION_MOTOR_OVERTEMP:      return "TRACTION_MOTOR_OVERTEMP";
-        case DEOS_FAULT_TRACTION_INVERTER_OVERTEMP:   return "TRACTION_INVERTER_OVERTEMP";
-        case DEOS_FAULT_TRACTION_SPEED_SENSOR_FAULT:  return "TRACTION_SPEED_SENSOR_FAULT";
-        case DEOS_FAULT_TRACTION_GEAR_MISMATCH:       return "TRACTION_GEAR_MISMATCH";
+        case DEOS_DTC_TRACTION_CMD_TIMEOUT:         return "TRACTION_CMD_TIMEOUT";
+        case DEOS_DTC_TRACTION_INVERTER_FAULT:      return "TRACTION_INVERTER_FAULT";
+        case DEOS_DTC_TRACTION_OVERCURRENT:         return "TRACTION_OVERCURRENT";
+        case DEOS_DTC_TRACTION_MOTOR_OVERTEMP:      return "TRACTION_MOTOR_OVERTEMP";
+        case DEOS_DTC_TRACTION_INVERTER_OVERTEMP:   return "TRACTION_INVERTER_OVERTEMP";
+        case DEOS_DTC_TRACTION_SPEED_SENSOR_FAULT:  return "TRACTION_SPEED_SENSOR_FAULT";
+        case DEOS_DTC_TRACTION_GEAR_MISMATCH:       return "TRACTION_GEAR_MISMATCH";
         /* Steering */
-        case DEOS_FAULT_STEERING_ENCODER_NOT_READY:   return "STEERING_ENCODER_NOT_READY";
-        case DEOS_FAULT_STEERING_HALL_NOT_READY:      return "STEERING_HALL_NOT_READY";
-        case DEOS_FAULT_STEERING_CPR_MISMATCH:        return "STEERING_CPR_MISMATCH";
-        case DEOS_FAULT_STEERING_CMD_TIMEOUT:         return "STEERING_CMD_TIMEOUT";
-        case DEOS_FAULT_STEERING_MOTOR_NOT_READY:     return "STEERING_MOTOR_NOT_READY";
-        case DEOS_FAULT_STEERING_OVERCURRENT:         return "STEERING_OVERCURRENT";
+        case DEOS_DTC_STEERING_ENCODER_NOT_READY:   return "STEERING_ENCODER_NOT_READY";
+        case DEOS_DTC_STEERING_HALL_NOT_READY:      return "STEERING_HALL_NOT_READY";
+        case DEOS_DTC_STEERING_CPR_MISMATCH:        return "STEERING_CPR_MISMATCH";
+        case DEOS_DTC_STEERING_CMD_TIMEOUT:         return "STEERING_CMD_TIMEOUT";
+        case DEOS_DTC_STEERING_MOTOR_NOT_READY:     return "STEERING_MOTOR_NOT_READY";
+        case DEOS_DTC_STEERING_OVERCURRENT:         return "STEERING_OVERCURRENT";
         /* Brake */
-        case DEOS_FAULT_BRAKE_CMD_TIMEOUT:            return "BRAKE_CMD_TIMEOUT";
-        case DEOS_FAULT_BRAKE_PRESSURE_SENSOR_FAULT:  return "BRAKE_PRESSURE_SENSOR_FAULT";
-        case DEOS_FAULT_BRAKE_ACTUATOR_STALL:         return "BRAKE_ACTUATOR_STALL";
-        case DEOS_FAULT_BRAKE_OVERCURRENT:            return "BRAKE_OVERCURRENT";
-        case DEOS_FAULT_BRAKE_ENDSTOP_FAULT:          return "BRAKE_ENDSTOP_FAULT";
-        case DEOS_FAULT_BRAKE_LOW_PRESSURE:           return "BRAKE_LOW_PRESSURE";
+        case DEOS_DTC_BRAKE_CMD_TIMEOUT:            return "BRAKE_CMD_TIMEOUT";
+        case DEOS_DTC_BRAKE_PRESSURE_SENSOR_FAULT:  return "BRAKE_PRESSURE_SENSOR_FAULT";
+        case DEOS_DTC_BRAKE_ACTUATOR_STALL:         return "BRAKE_ACTUATOR_STALL";
+        case DEOS_DTC_BRAKE_OVERCURRENT:            return "BRAKE_OVERCURRENT";
+        case DEOS_DTC_BRAKE_ENDSTOP_FAULT:          return "BRAKE_ENDSTOP_FAULT";
+        case DEOS_DTC_BRAKE_LOW_PRESSURE:           return "BRAKE_LOW_PRESSURE";
         /* BMS */
-        case DEOS_FAULT_BMS_PACK_OVERVOLTAGE:         return "BMS_PACK_OVERVOLTAGE";
-        case DEOS_FAULT_BMS_PACK_UNDERVOLTAGE:        return "BMS_PACK_UNDERVOLTAGE";
-        case DEOS_FAULT_BMS_CHARGE_OVERCURRENT:       return "BMS_CHARGE_OVERCURRENT";
-        case DEOS_FAULT_BMS_DISCHARGE_OVERCURRENT:    return "BMS_DISCHARGE_OVERCURRENT";
-        case DEOS_FAULT_BMS_OVERTEMPERATURE:          return "BMS_OVERTEMPERATURE";
-        case DEOS_FAULT_BMS_UNDERTEMPERATURE:         return "BMS_UNDERTEMPERATURE";
-        case DEOS_FAULT_BMS_CELL_IMBALANCE:           return "BMS_CELL_IMBALANCE";
-        case DEOS_FAULT_BMS_INTERNAL_ERROR:           return "BMS_INTERNAL_ERROR";
-        case DEOS_FAULT_BMS_INVALID_MEASUREMENT:      return "BMS_INVALID_MEASUREMENT";
+        case DEOS_DTC_BMS_PACK_OVERVOLTAGE:         return "BMS_PACK_OVERVOLTAGE";
+        case DEOS_DTC_BMS_PACK_UNDERVOLTAGE:        return "BMS_PACK_UNDERVOLTAGE";
+        case DEOS_DTC_BMS_CHARGE_OVERCURRENT:       return "BMS_CHARGE_OVERCURRENT";
+        case DEOS_DTC_BMS_DISCHARGE_OVERCURRENT:    return "BMS_DISCHARGE_OVERCURRENT";
+        case DEOS_DTC_BMS_OVERTEMPERATURE:          return "BMS_OVERTEMPERATURE";
+        case DEOS_DTC_BMS_UNDERTEMPERATURE:         return "BMS_UNDERTEMPERATURE";
+        case DEOS_DTC_BMS_CELL_IMBALANCE:           return "BMS_CELL_IMBALANCE";
+        case DEOS_DTC_BMS_INTERNAL_ERROR:           return "BMS_INTERNAL_ERROR";
+        case DEOS_DTC_BMS_INVALID_MEASUREMENT:      return "BMS_INVALID_MEASUREMENT";
         /* BMS Gateway */
-        case DEOS_FAULT_GW_MAIN_COMM_LOST:            return "GW_MAIN_COMM_LOST";
-        case DEOS_FAULT_GW_AUX_COMM_LOST:             return "GW_AUX_COMM_LOST";
-        case DEOS_FAULT_GW_CAN_BUS_OFF:               return "GW_CAN_BUS_OFF";
-        case DEOS_FAULT_GW_FD_BUS_OFF:                return "GW_FD_BUS_OFF";
-        case DEOS_FAULT_GW_INVALID_FRAME:             return "GW_INVALID_FRAME";
-        case DEOS_FAULT_GW_PROTOCOL_ERROR:            return "GW_PROTOCOL_ERROR";
+        case DEOS_DTC_GW_MAIN_COMM_LOST:            return "GW_MAIN_COMM_LOST";
+        case DEOS_DTC_GW_AUX_COMM_LOST:             return "GW_AUX_COMM_LOST";
+        case DEOS_DTC_GW_CAN_BUS_OFF:               return "GW_CAN_BUS_OFF";
+        case DEOS_DTC_GW_FD_BUS_OFF:                return "GW_FD_BUS_OFF";
+        case DEOS_DTC_GW_INVALID_FRAME:             return "GW_INVALID_FRAME";
+        case DEOS_DTC_GW_PROTOCOL_ERROR:            return "GW_PROTOCOL_ERROR";
         /* Sensors / IMU */
-        case DEOS_FAULT_IMU_I2C_BUS_ERROR:            return "IMU_I2C_BUS_ERROR";
-        case DEOS_FAULT_IMU_ACCEL_NOT_FOUND:          return "IMU_ACCEL_NOT_FOUND";
-        case DEOS_FAULT_IMU_GYRO_NOT_FOUND:           return "IMU_GYRO_NOT_FOUND";
-        case DEOS_FAULT_IMU_MAG_NOT_FOUND:            return "IMU_MAG_NOT_FOUND";
-        case DEOS_FAULT_IMU_READ_FAILED:              return "IMU_READ_FAILED";
+        case DEOS_DTC_IMU_I2C_BUS_ERROR:            return "IMU_I2C_BUS_ERROR";
+        case DEOS_DTC_IMU_ACCEL_NOT_FOUND:          return "IMU_ACCEL_NOT_FOUND";
+        case DEOS_DTC_IMU_GYRO_NOT_FOUND:           return "IMU_GYRO_NOT_FOUND";
+        case DEOS_DTC_IMU_MAG_NOT_FOUND:            return "IMU_MAG_NOT_FOUND";
+        case DEOS_DTC_IMU_READ_FAILED:              return "IMU_READ_FAILED";
         /* Lighting */
-        case DEOS_FAULT_LIGHTING_GPIO_INIT_FAILED:    return "LIGHTING_GPIO_INIT_FAILED";
-        case DEOS_FAULT_LIGHTING_OPEN_LOAD:           return "LIGHTING_OPEN_LOAD";
-        case DEOS_FAULT_LIGHTING_SHORT_CIRCUIT:       return "LIGHTING_SHORT_CIRCUIT";
+        case DEOS_DTC_LIGHTING_GPIO_INIT_FAILED:    return "LIGHTING_GPIO_INIT_FAILED";
+        case DEOS_DTC_LIGHTING_OPEN_LOAD:           return "LIGHTING_OPEN_LOAD";
+        case DEOS_DTC_LIGHTING_SHORT_CIRCUIT:       return "LIGHTING_SHORT_CIRCUIT";
         /* Calibration */
-        case DEOS_FAULT_CAL_PRECONDITION_FAILED:    return "CAL_PRECONDITION_FAILED";
-        case DEOS_FAULT_CAL_TIMEOUT:                return "CAL_TIMEOUT";
-        case DEOS_FAULT_CAL_SENSOR_NOISE:           return "CAL_SENSOR_NOISE";
-        case DEOS_FAULT_CAL_ENDSTOP_NOT_FOUND:      return "CAL_ENDSTOP_NOT_FOUND";
-        case DEOS_FAULT_CAL_OVERCURRENT:            return "CAL_OVERCURRENT";
-        case DEOS_FAULT_CAL_STORAGE_ERROR:          return "CAL_STORAGE_ERROR";
-        case DEOS_FAULT_CAL_DATA_CORRUPT:           return "CAL_DATA_CORRUPT";
-        case DEOS_FAULT_CAL_UNCALIBRATED:           return "CAL_UNCALIBRATED";
-        default:                                    return "UNKNOWN_FAULT";
+        case DEOS_DTC_CAL_PRECONDITION_FAILED:    return "CAL_PRECONDITION_FAILED";
+        case DEOS_DTC_CAL_TIMEOUT:                return "CAL_TIMEOUT";
+        case DEOS_DTC_CAL_SENSOR_NOISE:           return "CAL_SENSOR_NOISE";
+        case DEOS_DTC_CAL_ENDSTOP_NOT_FOUND:      return "CAL_ENDSTOP_NOT_FOUND";
+        case DEOS_DTC_CAL_OVERCURRENT:            return "CAL_OVERCURRENT";
+        case DEOS_DTC_CAL_STORAGE_ERROR:          return "CAL_STORAGE_ERROR";
+        case DEOS_DTC_CAL_DATA_CORRUPT:           return "CAL_DATA_CORRUPT";
+        case DEOS_DTC_CAL_UNCALIBRATED:           return "CAL_UNCALIBRATED";
+        default:                                    return "UNKNOWN_DTC";
     }
 }
 
-const char *deos_fault_severity_name(deos_fault_severity_t severity)
+const char *deos_dtc_severity_name(deos_dtc_severity_t severity)
 {
     switch (severity) {
-        case DEOS_FAULT_SEVERITY_INFO:     return "INFO";
-        case DEOS_FAULT_SEVERITY_WARNING:  return "WARNING";
-        case DEOS_FAULT_SEVERITY_ERROR:    return "ERROR";
-        case DEOS_FAULT_SEVERITY_CRITICAL: return "CRITICAL";
-        default:                           return "UNKNOWN_SEV";
+        case DEOS_DTC_SEVERITY_INFO:     return "INFO";
+        case DEOS_DTC_SEVERITY_WARNING:  return "WARNING";
+        case DEOS_DTC_SEVERITY_ERROR:    return "ERROR";
+        case DEOS_DTC_SEVERITY_CRITICAL: return "CRITICAL";
+        default:                         return "UNKNOWN_SEV";
+    }
+}
+
+const char *deos_dtc_state_name(deos_dtc_state_t state)
+{
+    switch (state) {
+        case DEOS_DTC_STATE_INACTIVE: return "INACTIVE";
+        case DEOS_DTC_STATE_ACTIVE:   return "ACTIVE";
+        case DEOS_DTC_STATE_LATCHED:  return "LATCHED";
+        default:                      return "UNKNOWN_STATE";
     }
 }
 

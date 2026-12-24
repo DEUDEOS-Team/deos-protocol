@@ -16,7 +16,7 @@ extern "C" {
  * Byte 0: Destination Node (uint8_t)
  * Byte 1: Source Node (uint8_t)
  * Byte 2: Priority (uint8_t)
- * Byte 3: Version (uint8_t, 0x12 = v1.2)
+ * Byte 3: Version (uint8_t, 0x20 = v2.0)
  * Byte 4: Message Class (uint8_t)
  * Byte 5: Service ID (uint8_t)
  * Byte 6: Command ID (uint8_t)
@@ -98,20 +98,28 @@ const char *deos_class_name(uint8_t msg_class);
 const char *deos_command_name(uint8_t service, uint8_t cmd);
 
 /**
- * @brief Get human-readable string name of a DEOS fault ID.
+ * @brief Get human-readable string name of a DEOS DTC ID.
  *
- * @param fault_id DEOS fault identifier
- * @return String representation of fault
+ * @param dtc_id DEOS DTC identifier
+ * @return String representation of DTC
  */
-const char *deos_fault_name(uint16_t fault_id);
+const char *deos_dtc_name(uint16_t dtc_id);
 
 /**
- * @brief Get human-readable string name of a DEOS fault severity.
+ * @brief Get human-readable string name of a DEOS DTC severity.
  *
- * @param severity DEOS fault severity enum
+ * @param severity DEOS DTC severity enum
  * @return String representation of severity (INFO, WARNING, ERROR, CRITICAL)
  */
-const char *deos_fault_severity_name(deos_fault_severity_t severity);
+const char *deos_dtc_severity_name(deos_dtc_severity_t severity);
+
+/**
+ * @brief Get human-readable string name of a DEOS DTC state.
+ *
+ * @param state DEOS DTC state enum
+ * @return String representation of state (INACTIVE, ACTIVE, LATCHED)
+ */
+const char *deos_dtc_state_name(deos_dtc_state_t state);
 
 /**
  * @brief Get human-readable string name of a DEOS calibration routine ID.

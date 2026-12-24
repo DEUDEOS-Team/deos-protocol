@@ -14,6 +14,7 @@ static_assert(DEOS_PROTOCOL_VERSION == 0x20, "DEOS v2.0 wire version must be 0x2
 static_assert(sizeof(struct deos_parameter_payload) == 2, "deos_parameter_payload header must be 2 B");
 static_assert(sizeof(struct deos_subscribe_req_payload) == 6, "deos_subscribe_req_payload must be 6 B");
 static_assert(sizeof(struct deos_subscribe_resp_payload) == 5, "deos_subscribe_resp_payload must be 5 B");
+static_assert(sizeof(struct deos_dtc_record_payload) == 10, "deos_dtc_record_payload must be 10 B");
 static_assert(sizeof(struct deos_calibration_start_payload) == 8, "deos_calibration_start_payload must be 8 B");
 static_assert(sizeof(struct deos_calibration_status_payload) == 8, "deos_calibration_status_payload must be 8 B");
 static_assert(sizeof(struct deos_calibration_save_payload) == 1, "deos_calibration_save_payload must be 1 B");
@@ -138,12 +139,17 @@ static void test_frame_encode_decode() {
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL), "ACCEL") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_PARAMETERS, DEOS_CMD_PARAM_READ), "READ") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_PARAMETERS, DEOS_CMD_PARAM_WRITE), "WRITE") == 0);
-    assert(std::strcmp(deos_command_name(DEOS_SERVICE_DIAGNOSTIC, DEOS_CMD_DIAG_FAULTS), "FAULTS") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_DIAGNOSTIC, DEOS_CMD_DIAG_DTC), "DTC") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_DIAGNOSTIC, DEOS_CMD_DIAG_CLEAR_DTCS), "CLEAR_DTCS") == 0);
     assert(std::strcmp(deos_command_name(DEOS_SERVICE_LIGHTING, DEOS_CMD_LIGHTING_SET_LIGHT), "SET_LIGHT") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
+    assert(std::strcmp(deos_dtc_name(DEOS_DTC_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
     assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_IMU_STATIC_BIAS), "IMU_STATIC_BIAS") == 0);
     assert(std::strcmp(deos_cal_state_name(DEOS_CAL_STATE_IN_PROGRESS), "IN_PROGRESS") == 0);
-    assert(std::strcmp(deos_fault_severity_name(DEOS_FAULT_SEVERITY_CRITICAL), "CRITICAL") == 0);
+    assert(std::strcmp(deos_dtc_severity_name(DEOS_DTC_SEVERITY_INFO), "INFO") == 0);
+    assert(std::strcmp(deos_dtc_severity_name(DEOS_DTC_SEVERITY_CRITICAL), "CRITICAL") == 0);
+    assert(std::strcmp(deos_dtc_state_name(DEOS_DTC_STATE_INACTIVE), "INACTIVE") == 0);
+    assert(std::strcmp(deos_dtc_state_name(DEOS_DTC_STATE_ACTIVE), "ACTIVE") == 0);
+    assert(std::strcmp(deos_dtc_state_name(DEOS_DTC_STATE_LATCHED), "LATCHED") == 0);
 
     // Trailing byte rejected
     buf[len] = 0xAA;

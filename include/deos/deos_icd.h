@@ -152,13 +152,12 @@ typedef enum {
 } deos_system_command_t;
 
 /*
- * DIAGNOSTIC Commands (Service 0x01 — Pattern A; Fault IDs untouched)
+ * DIAGNOSTIC Commands (Service 0x01 — Pattern A; Unified DTC Command)
  */
 typedef enum {
-    DEOS_CMD_DIAG_FAULTS       = 0x01, /* REQUEST (0B) -> RESPONSE stream (10B + 0x0000 EOF) */
-    DEOS_CMD_DIAG_CLEAR_FAULTS = 0x02, /* COMMAND (0B or 2B fault_id) -> RESPONSE (1B) */
-    DEOS_CMD_DIAG_NET_STATS    = 0x03, /* REQUEST (0B/0xFF or 1B trp) -> RESPONSE (30B) */
-    DEOS_CMD_DIAG_FAULT_EVENT  = 0x04  /* EVENT (10B unsolicited ERROR/CRITICAL fault push) */
+    DEOS_CMD_DIAG_DTC        = 0x01, /* REQUEST (0B) -> RESPONSE stream (11B: [res, 10B] + 0x0000 EOF, 50ms); EVENT (10B) unsolicited push on state/severity change */
+    DEOS_CMD_DIAG_CLEAR_DTCS = 0x02, /* COMMAND (0B all or 2B u16 dtc_id LE) -> RESPONSE (1B res) */
+    DEOS_CMD_DIAG_NET_STATS  = 0x03  /* REQUEST (0B/0xFF or 1B trp) -> RESPONSE (1B + 30B) */
 } deos_diagnostic_command_t;
 
 /*
@@ -411,9 +410,9 @@ typedef enum {
 } deos_result_t;
 
 /*
- * Global Fault ID Registry (Single Source of Truth, Wire-level ICD — UNTOUCHED)
+ * Global DTC (Diagnostic Trouble Code) ID Registry (Single Source of Truth, Wire-level ICD)
  *
- * Domain-partitioned 16-bit global fault space (zero collisions across nodes):
+ * Domain-partitioned 16-bit global DTC space (zero collisions across nodes):
  *   0x0000          : End-of-list sentinel
  *   0x0001 - 0x00FF : Core & Transport (System, Sub, Router, Protocol, CAN, LoRa, Eth, Dispatch)
  *   0x0100 - 0x01FF : Traction
@@ -427,180 +426,180 @@ typedef enum {
  *   0xF000 - 0xFFFE : Experimental / Debug
  */
 typedef enum {
-    DEOS_FAULT_ID_END_OF_LIST             = 0x0000, /* Fault listesi sonu (EOF sentinel) */
+    DEOS_DTC_ID_END_OF_LIST             = 0x0000, /* DTC listesi sonu (EOF sentinel) */
 
     /* --- Sistem & Donanim Hatalari (0x0001 - 0x000F) --- */
-    DEOS_FAULT_INTERNAL_SOFTWARE_ERROR    = 0x0001, /* Dahili yazilim veya assertion hatasi */
-    DEOS_FAULT_WATCHDOG_RESET             = 0x0002, /* MCU donanim watchdog (IWDG) reseti ile acildi */
-    DEOS_FAULT_INVALID_CONFIGURATION      = 0x0003, /* Eksik/gecersiz baslangic veya mekanik konfigurasyon */
-    DEOS_FAULT_COMMUNICATION_TIMEOUT      = 0x0004, /* Genel iletisim zaman asimi */
-    DEOS_FAULT_LOCAL_STORAGE_ERROR        = 0x0005, /* NVS/Flash okuma-yazma hatasi */
-    DEOS_FAULT_ESTOP_TRIGGERED            = 0x0006, /* Fiziksel acil durdurma (E-STOP) basildi */
-    DEOS_FAULT_MEMORY_ALLOCATION_FAILED   = 0x0007, /* Bellek/havuz tahsis hatasi */
-    DEOS_FAULT_WATCHDOG_INIT_FAILED       = 0x0008, /* Donanim watchdog (IWDG) baslatilamadi */
-    DEOS_FAULT_ESTOP_HARDWARE_FAULT       = 0x0009, /* E-STOP GPIO okuma/donanim hatasi (fail-safe) */
-    DEOS_FAULT_AUTONOMY_TIMEOUT           = 0x000A, /* AUTONOMOUS/ACTIVE modda ROS_BRIDGE canlilik zaman asimi (CRITICAL) */
-    DEOS_FAULT_STATE_TRANSITION_REJECTED  = 0x000B, /* SET_STATE gecisi kural veya kapi tarafindan reddedildi */
+    DEOS_DTC_INTERNAL_SOFTWARE_ERROR    = 0x0001, /* Dahili yazilim veya assertion hatasi */
+    DEOS_DTC_WATCHDOG_RESET             = 0x0002, /* MCU donanim watchdog (IWDG) reseti ile acildi */
+    DEOS_DTC_INVALID_CONFIGURATION      = 0x0003, /* Eksik/gecersiz baslangic veya mekanik konfigurasyon */
+    DEOS_DTC_COMMUNICATION_TIMEOUT      = 0x0004, /* Genel iletisim zaman asimi */
+    DEOS_DTC_LOCAL_STORAGE_ERROR        = 0x0005, /* NVS/Flash okuma-yazma hatasi */
+    DEOS_DTC_ESTOP_TRIGGERED            = 0x0006, /* Fiziksel acil durdurma (E-STOP) basildi */
+    DEOS_DTC_MEMORY_ALLOCATION_FAILED   = 0x0007, /* Bellek/havuz tahsis hatasi */
+    DEOS_DTC_WATCHDOG_INIT_FAILED       = 0x0008, /* Donanim watchdog (IWDG) baslatilamadi */
+    DEOS_DTC_ESTOP_HARDWARE_FAULT       = 0x0009, /* E-STOP GPIO okuma/donanim hatasi (fail-safe) */
+    DEOS_DTC_AUTONOMY_TIMEOUT           = 0x000A, /* AUTONOMOUS/ACTIVE modda ROS_BRIDGE canlilik zaman asimi (CRITICAL) */
+    DEOS_DTC_STATE_TRANSITION_REJECTED  = 0x000B, /* SET_STATE gecisi kural veya kapi tarafindan reddedildi */
 
     /* --- Telemetri & Abonelik Hatalari (0x0010 - 0x001F) --- */
-    DEOS_FAULT_SUB_TABLE_FULL             = 0x0010, /* Abonelik tablosunda bos slot kalmadi */
-    DEOS_FAULT_SUB_BROADCAST_REJECTED     = 0x0011, /* Broadcast hedefine abonelik istegi reddedildi */
-    DEOS_FAULT_SUB_MALFORMED_PAYLOAD      = 0x0012, /* SUBSCRIBE/UNSUBSCRIBE payload uzunlugu veya icerigi bozuk */
-    DEOS_FAULT_SUB_HANDLER_NOT_FOUND      = 0x0013, /* Abone olunmak istenen servis/komut handler'i yok */
-    DEOS_FAULT_SUB_DISPATCH_FAILED        = 0x0014, /* Periyodik abonelik callback'i hata dondu */
+    DEOS_DTC_SUB_TABLE_FULL             = 0x0010, /* Abonelik tablosunda bos slot kalmadi */
+    DEOS_DTC_SUB_BROADCAST_REJECTED     = 0x0011, /* Broadcast hedefine abonelik istegi reddedildi */
+    DEOS_DTC_SUB_MALFORMED_PAYLOAD      = 0x0012, /* SUBSCRIBE/UNSUBSCRIBE payload uzunlugu veya icerigi bozuk */
+    DEOS_DTC_SUB_HANDLER_NOT_FOUND      = 0x0013, /* Abone olunmak istenen servis/komut handler'i yok */
+    DEOS_DTC_SUB_DISPATCH_FAILED        = 0x0014, /* Periyodik abonelik callback'i hata dondu */
 
     /* --- Yonlendirici (Router) Hatalari (0x0020 - 0x002F) --- */
-    DEOS_FAULT_ROUTER_NO_POLICY           = 0x0020, /* Router rota politikasi (lookup_fn) atanmamis */
-    DEOS_FAULT_ROUTER_UNMAPPED_ROUTE      = 0x0021, /* Hedef dugum rota tablosunda tanimli degil (DROP) */
-    DEOS_FAULT_ROUTER_TRP_UNAVAILABLE     = 0x0022, /* Hedef tasima hatti baslatilmamis veya kayitli degil */
-    DEOS_FAULT_ROUTER_LOOPBACK_DETECTED   = 0x0023, /* Split Horizon: paket geldigi hatta geri gonderilmek istendi */
-    DEOS_FAULT_ROUTER_QUEUE_FULL          = 0x0024, /* Router dahili kuyrugu doldu */
-    DEOS_FAULT_ROUTER_SOURCE_SPOOFING     = 0x0025, /* Kaynak dugum ID'si geldigi fiziksel hatla uyusmuyor (taklit engeli) */
-    DEOS_FAULT_ROUTER_ACCESS_DENIED       = 0x0026, /* Kaynak dugum rolu bu yonetim komutu icin yetkisiz (ACL) */
-    DEOS_FAULT_ROUTER_EMERGENCY_TX_FAILED = 0x0027, /* DEOS_PRIO_EMERGENCY acil yayini hedef hatta iletilemedi */
+    DEOS_DTC_ROUTER_NO_POLICY           = 0x0020, /* Router rota politikasi (lookup_fn) atanmamis */
+    DEOS_DTC_ROUTER_UNMAPPED_ROUTE      = 0x0021, /* Hedef dugum rota tablosunda tanimli degil (DROP) */
+    DEOS_DTC_ROUTER_TRP_UNAVAILABLE     = 0x0022, /* Hedef tasima hatti baslatilmamis veya kayitli degil */
+    DEOS_DTC_ROUTER_LOOPBACK_DETECTED   = 0x0023, /* Split Horizon: paket geldigi hatta geri gonderilmek istendi */
+    DEOS_DTC_ROUTER_QUEUE_FULL          = 0x0024, /* Router dahili kuyrugu doldu */
+    DEOS_DTC_ROUTER_SOURCE_SPOOFING     = 0x0025, /* Kaynak dugum ID'si geldigi fiziksel hatla uyusmuyor (taklit engeli) */
+    DEOS_DTC_ROUTER_ACCESS_DENIED       = 0x0026, /* Kaynak dugum rolu bu yonetim komutu icin yetkisiz (ACL) */
+    DEOS_DTC_ROUTER_EMERGENCY_TX_FAILED = 0x0027, /* DEOS_PRIO_EMERGENCY acil yayini hedef hatta iletilemedi */
 
     /* --- Protokol & Cerceve Hatalari (0x0030 - 0x003F) --- */
-    DEOS_FAULT_PROTOCOL_VERSION_MISMATCH  = 0x0030, /* Desteklenmeyen DEOS protokol surumu */
-    DEOS_FAULT_FRAME_HEADER_TOO_SHORT     = 0x0031, /* Evrensel baslik 9 byte'tan kisa */
-    DEOS_FAULT_PAYLOAD_TOO_LARGE          = 0x0032, /* Payload DEOS_MAX_PAYLOAD_LEN (60 B) sinirini asiyor */
-    DEOS_FAULT_FRAME_CRC_MISMATCH         = 0x0033, /* Cerceve CRC-16 dogrulama hatasi */
-    DEOS_FAULT_FRAME_DECODE_FAILED        = 0x0034, /* Cerceve decode edilemedi / bozuk paket */
+    DEOS_DTC_PROTOCOL_VERSION_MISMATCH  = 0x0030, /* Desteklenmeyen DEOS protokol surumu */
+    DEOS_DTC_FRAME_HEADER_TOO_SHORT     = 0x0031, /* Evrensel baslik 9 byte'tan kisa */
+    DEOS_DTC_PAYLOAD_TOO_LARGE          = 0x0032, /* Payload DEOS_MAX_PAYLOAD_LEN (60 B) sinirini asiyor */
+    DEOS_DTC_FRAME_CRC_MISMATCH         = 0x0033, /* Cerceve CRC-16 dogrulama hatasi */
+    DEOS_DTC_FRAME_DECODE_FAILED        = 0x0034, /* Cerceve decode edilemedi / bozuk paket */
 
     /* --- CAN / CAN-FD Tasiyici Hatalari (0x0040 - 0x005F) --- */
-    DEOS_FAULT_CAN_DEV_NOT_READY          = 0x0040, /* FDCAN donanim aygiti hazir degil */
-    DEOS_FAULT_CAN_MODE_NOT_SUPPORTED     = 0x0041, /* CAN-FD modu donanimca desteklenmiyor */
-    DEOS_FAULT_CAN_FILTER_INSTALL_FAILED  = 0x0042, /* Donanimsal CAN RX filtresi kurulamadi */
-    DEOS_FAULT_CAN_RX_QUEUE_FULL          = 0x0043, /* CAN RX kuyrugu tasti (paket kaybi) */
-    DEOS_FAULT_CAN_TX_QUEUE_FULL          = 0x0044, /* CAN normal TX kuyrugu doldu (paket dusuruldu) */
-    DEOS_FAULT_CAN_TX_SEND_FAILED         = 0x0045, /* Zephyr can_send basarisiz veya timeout (hatta ACK yok) */
-    DEOS_FAULT_CAN_FRAME_DECODE_ERR       = 0x0046, /* Gelen CAN-FD frame DEOS mesajina cevrilemedi */
-    DEOS_FAULT_CAN_BUS_OFF                = 0x0047, /* CAN denetleyici Bus-Off durumuna dustu */
-    DEOS_FAULT_CAN_EMERG_TX_QUEUE_FULL    = 0x0048, /* CAN acil (DEOS_PRIO_EMERGENCY) TX kuyrugu doydu */
+    DEOS_DTC_CAN_DEV_NOT_READY          = 0x0040, /* FDCAN donanim aygiti hazir degil */
+    DEOS_DTC_CAN_MODE_NOT_SUPPORTED     = 0x0041, /* CAN-FD modu donanimca desteklenmiyor */
+    DEOS_DTC_CAN_FILTER_INSTALL_FAILED  = 0x0042, /* Donanimsal CAN RX filtresi kurulamadi */
+    DEOS_DTC_CAN_RX_QUEUE_FULL          = 0x0043, /* CAN RX kuyrugu tasti (paket kaybi) */
+    DEOS_DTC_CAN_TX_QUEUE_FULL          = 0x0044, /* CAN normal TX kuyrugu doldu (paket dusuruldu) */
+    DEOS_DTC_CAN_TX_SEND_FAILED         = 0x0045, /* Zephyr can_send basarisiz veya timeout (hatta ACK yok) */
+    DEOS_DTC_CAN_FRAME_DECODE_ERR       = 0x0046, /* Gelen CAN-FD frame DEOS mesajina cevrilemedi */
+    DEOS_DTC_CAN_BUS_OFF                = 0x0047, /* CAN denetleyici Bus-Off durumuna dustu */
+    DEOS_DTC_CAN_EMERG_TX_QUEUE_FULL    = 0x0048, /* CAN acil (DEOS_PRIO_EMERGENCY) TX kuyrugu doydu */
 
     /* --- UART / LoRa Tasiyici Hatalari (0x0060 - 0x007F) --- */
-    DEOS_FAULT_LORA_DEV_NOT_READY         = 0x0060, /* LoRa UART aygiti hazir degil */
-    DEOS_FAULT_LORA_TX_QUEUE_FULL         = 0x0061, /* LoRa TX kuyrugu doldu */
-    DEOS_FAULT_LORA_RX_BUFFER_OVERFLOW    = 0x0062, /* LoRa RX ring buffer tasti */
-    DEOS_FAULT_LORA_CRC_MISMATCH          = 0x0063, /* LoRa havadan gelen paketin CRC'si hatali */
-    DEOS_FAULT_LORA_FRAME_MALFORMED       = 0x0064, /* LoRa paket basligi veya uzunlugu bozuk */
-    DEOS_FAULT_LORA_ACK_TIMEOUT           = 0x0065, /* LoRa ACK beklenen pakete yanit gelmedi */
-    DEOS_FAULT_LORA_UART_HW_ERR           = 0x0066, /* LoRa UART donanim hatasi (overrun/framing/parity/noise) */
-    DEOS_FAULT_LORA_AUX_NOT_READY         = 0x0067, /* LoRa modul AUX pini hazir degil veya tanimsiz */
+    DEOS_DTC_LORA_DEV_NOT_READY         = 0x0060, /* LoRa UART aygiti hazir degil */
+    DEOS_DTC_LORA_TX_QUEUE_FULL         = 0x0061, /* LoRa TX kuyrugu doldu */
+    DEOS_DTC_LORA_RX_BUFFER_OVERFLOW    = 0x0062, /* LoRa RX ring buffer tasti */
+    DEOS_DTC_LORA_CRC_MISMATCH          = 0x0063, /* LoRa havadan gelen paketin CRC'si hatali */
+    DEOS_DTC_LORA_FRAME_MALFORMED       = 0x0064, /* LoRa paket basligi veya uzunlugu bozuk */
+    DEOS_DTC_LORA_ACK_TIMEOUT           = 0x0065, /* LoRa ACK beklenen pakete yanit gelmedi */
+    DEOS_DTC_LORA_UART_HW_ERR           = 0x0066, /* LoRa UART donanim hatasi (overrun/framing/parity/noise) */
+    DEOS_DTC_LORA_AUX_NOT_READY         = 0x0067, /* LoRa modul AUX pini hazir degil veya tanimsiz */
 
     /* --- Ethernet / Network Tasiyici Hatalari (0x0080 - 0x009F) --- */
-    DEOS_FAULT_ETH_LINK_DOWN              = 0x0080, /* Ethernet kablosu takili degil veya link yok */
-    DEOS_FAULT_ETH_SOCKET_CREATE_FAILED   = 0x0081, /* UDP/TCP soketi olusturulamadi */
-    DEOS_FAULT_ETH_SOCKET_BIND_FAILED     = 0x0082, /* Soket yerel porta bind veya peer'a connect edilemedi */
-    DEOS_FAULT_ETH_TX_QUEUE_FULL          = 0x0083, /* Ethernet TX kuyrugu doldu */
-    DEOS_FAULT_ETH_TX_SEND_FAILED         = 0x0084, /* Soket send/sendto hatasi veya zaman asimi */
-    DEOS_FAULT_ETH_CLIENT_DISCONNECTED    = 0x0085, /* Bagli istemci baglantisi koptu */
-    DEOS_FAULT_ETH_FRAME_DECODE_ERR       = 0x0086, /* Ethernet UDP datagram uzunlugu/cercevesi bozuk */
-    DEOS_FAULT_ETH_RX_RECV_FAILED         = 0x0087, /* Ethernet UDP soket recv hatasi */
+    DEOS_DTC_ETH_LINK_DOWN              = 0x0080, /* Ethernet kablosu takili degil veya link yok */
+    DEOS_DTC_ETH_SOCKET_CREATE_FAILED   = 0x0081, /* UDP/TCP soketi olusturulamadi */
+    DEOS_DTC_ETH_SOCKET_BIND_FAILED     = 0x0082, /* Soket yerel porta bind veya peer'a connect edilemedi */
+    DEOS_DTC_ETH_TX_QUEUE_FULL          = 0x0083, /* Ethernet TX kuyrugu doldu */
+    DEOS_DTC_ETH_TX_SEND_FAILED         = 0x0084, /* Soket send/sendto hatasi veya zaman asimi */
+    DEOS_DTC_ETH_CLIENT_DISCONNECTED    = 0x0085, /* Bagli istemci baglantisi koptu */
+    DEOS_DTC_ETH_FRAME_DECODE_ERR       = 0x0086, /* Ethernet UDP datagram uzunlugu/cercevesi bozuk */
+    DEOS_DTC_ETH_RX_RECV_FAILED         = 0x0087, /* Ethernet UDP soket recv hatasi */
 
     /* --- Dagitici (Dispatcher) Hatalari (0x00A0 - 0x00AF) --- */
-    DEOS_FAULT_DISPATCH_TABLE_FULL        = 0x00A0, /* Handler kayit tablosunda yer kalmadi */
-    DEOS_FAULT_DISPATCH_DUPLICATE_HANDLER = 0x00A1, /* Ayni komut icin mukerrer handler kaydi */
-    DEOS_FAULT_DISPATCH_HANDLER_NOT_FOUND = 0x00A2, /* Gelen komut icin kayitli handler yok */
+    DEOS_DTC_DISPATCH_TABLE_FULL        = 0x00A0, /* Handler kayit tablosunda yer kalmadi */
+    DEOS_DTC_DISPATCH_DUPLICATE_HANDLER = 0x00A1, /* Ayni komut icin mukerrer handler kaydi */
+    DEOS_DTC_DISPATCH_HANDLER_NOT_FOUND = 0x00A2, /* Gelen komut icin kayitli handler yok */
 
     /* --- Gozetleyici, Mod & Arming Hatalari (0x00B0 - 0x00BF) --- */
-    DEOS_FAULT_ECU_TIMEOUT_TRACTION       = 0x00B0, /* Main Node: TRACTION (0x10) heartbeat watchdog dustu */
-    DEOS_FAULT_ECU_TIMEOUT_STEERING       = 0x00B1, /* Main Node: STEERING (0x11) heartbeat watchdog dustu */
-    DEOS_FAULT_ECU_TIMEOUT_BRAKE          = 0x00B2, /* Main Node: BRAKE (0x12) heartbeat watchdog dustu */
-    DEOS_FAULT_ECU_TIMEOUT_BMS_MAIN       = 0x00B3, /* Main Node: BMS_MAIN (0x20) heartbeat watchdog dustu */
-    DEOS_FAULT_ECU_TIMEOUT_BMS_AUX        = 0x00B4, /* Main Node: BMS_AUX (0x21) heartbeat watchdog dustu */
-    DEOS_FAULT_AUTONOMY_LINK_ABSENT       = 0x00B5, /* MANUAL/pasif modda ROS_BRIDGE baglantisi yok (non-critical) */
-    DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL     = 0x00B6, /* MANUAL modda ROS_BRIDGE'den kontrol komutu geldi (uyari) */
-    DEOS_FAULT_ARMING_BLOCKED_ECU_NOT_READY = 0x00B7, /* STANDBY -> READY eksik/hazir olmayan kritik ECU yuzunden reddedildi */
-    DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION = 0x00B8, /* Uzak bir ECU FAULT bildirdigi icin sistem FAULT'a cekildi */
-    DEOS_FAULT_REMOTE_ESTOP_ESCALATION    = 0x00B9, /* Uzak E-STOP sahibi ECU SAFE bildirdigi icin sistem SAFE'e cekildi */
-    DEOS_FAULT_ECU_SUBSCRIBE_REJECTED     = 0x00BA, /* Kritik ECU HEARTBEAT abonelik istegini reddetti */
-    DEOS_FAULT_MODE_CHANGE_REJECTED       = 0x00BB, /* MODE degisim istegi gecersiz durum, yetki veya parametre nedeniyle reddedildi */
+    DEOS_DTC_ECU_TIMEOUT_TRACTION       = 0x00B0, /* Main Node: TRACTION (0x10) heartbeat watchdog dustu */
+    DEOS_DTC_ECU_TIMEOUT_STEERING       = 0x00B1, /* Main Node: STEERING (0x11) heartbeat watchdog dustu */
+    DEOS_DTC_ECU_TIMEOUT_BRAKE          = 0x00B2, /* Main Node: BRAKE (0x12) heartbeat watchdog dustu */
+    DEOS_DTC_ECU_TIMEOUT_BMS_MAIN       = 0x00B3, /* Main Node: BMS_MAIN (0x20) heartbeat watchdog dustu */
+    DEOS_DTC_ECU_TIMEOUT_BMS_AUX        = 0x00B4, /* Main Node: BMS_AUX (0x21) heartbeat watchdog dustu */
+    DEOS_DTC_AUTONOMY_LINK_ABSENT       = 0x00B5, /* MANUAL/pasif modda ROS_BRIDGE baglantisi yok (non-critical) */
+    DEOS_DTC_AUTONOMY_CMD_IN_MANUAL     = 0x00B6, /* MANUAL modda ROS_BRIDGE'den kontrol komutu geldi (uyari) */
+    DEOS_DTC_ARMING_BLOCKED_ECU_NOT_READY = 0x00B7, /* STANDBY -> READY eksik/hazir olmayan kritik ECU yuzunden reddedildi */
+    DEOS_DTC_REMOTE_ECU_FAULT_ESCALATION = 0x00B8, /* Uzak bir ECU FAULT bildirdigi icin sistem FAULT'a cekildi */
+    DEOS_DTC_REMOTE_ESTOP_ESCALATION    = 0x00B9, /* Uzak E-STOP sahibi ECU SAFE bildirdigi icin sistem SAFE'e cekildi */
+    DEOS_DTC_ECU_SUBSCRIBE_REJECTED     = 0x00BA, /* Kritik ECU HEARTBEAT abonelik istegini reddetti */
+    DEOS_DTC_MODE_CHANGE_REJECTED       = 0x00BB, /* MODE degisim istegi gecersiz durum, yetki veya parametre nedeniyle reddedildi */
 
     /* --- Traction Hatalari (0x0100 - 0x01FF) --- */
-    DEOS_FAULT_TRACTION_CMD_TIMEOUT       = 0x0100, /* ACTIVE modda tahrik hiz/tork komutu zaman asimi */
-    DEOS_FAULT_TRACTION_INVERTER_FAULT    = 0x0101, /* Motor surucu / inverter donanim arizasi */
-    DEOS_FAULT_TRACTION_OVERCURRENT       = 0x0102, /* Tahrik motoru asiri akim sinirini asti */
-    DEOS_FAULT_TRACTION_MOTOR_OVERTEMP    = 0x0103, /* Tahrik motoru asiri sicaklik */
-    DEOS_FAULT_TRACTION_INVERTER_OVERTEMP = 0x0104, /* Inverter / surucu asiri sicaklik */
-    DEOS_FAULT_TRACTION_SPEED_SENSOR_FAULT = 0x0105, /* Tekerlek/motor hiz sensoru arizasi */
-    DEOS_FAULT_TRACTION_GEAR_MISMATCH     = 0x0106, /* Rezerve / vites uyumsuzlugu */
+    DEOS_DTC_TRACTION_CMD_TIMEOUT       = 0x0100, /* ACTIVE modda tahrik hiz/tork komutu zaman asimi */
+    DEOS_DTC_TRACTION_INVERTER_FAULT    = 0x0101, /* Motor surucu / inverter donanim arizasi */
+    DEOS_DTC_TRACTION_OVERCURRENT       = 0x0102, /* Tahrik motoru asiri akim sinirini asti */
+    DEOS_DTC_TRACTION_MOTOR_OVERTEMP    = 0x0103, /* Tahrik motoru asiri sicaklik */
+    DEOS_DTC_TRACTION_INVERTER_OVERTEMP = 0x0104, /* Inverter / surucu asiri sicaklik */
+    DEOS_DTC_TRACTION_SPEED_SENSOR_FAULT = 0x0105, /* Tekerlek/motor hiz sensoru arizasi */
+    DEOS_DTC_TRACTION_GEAR_MISMATCH     = 0x0106, /* Rezerve / vites uyumsuzlugu */
 
     /* --- Steering Hatalari (0x0200 - 0x02FF) --- */
-    DEOS_FAULT_STEERING_ENCODER_NOT_READY = 0x0200, /* Direksiyon enkoderi (QDEC) baslatilamadi veya hazir degil */
-    DEOS_FAULT_STEERING_HALL_NOT_READY    = 0x0201, /* Hall merkez-sifir sensoru baslatilamadi veya hazir degil */
-    DEOS_FAULT_STEERING_CPR_MISMATCH      = 0x0202, /* Yapilandirilan ENCODER_CPR ile donanim CPR uyusmuyor */
-    DEOS_FAULT_STEERING_CMD_TIMEOUT       = 0x0203, /* ACTIVE/READY modda direksiyon komutu zaman asimi */
-    DEOS_FAULT_STEERING_MOTOR_NOT_READY   = 0x0204, /* Direksiyon motor surucusu baslatilamadi veya hazir degil */
-    DEOS_FAULT_STEERING_OVERCURRENT       = 0x0205, /* Direksiyon motoru asiri akim sinirini asti */
+    DEOS_DTC_STEERING_ENCODER_NOT_READY = 0x0200, /* Direksiyon enkoderi (QDEC) baslatilamadi veya hazir degil */
+    DEOS_DTC_STEERING_HALL_NOT_READY    = 0x0201, /* Hall merkez-sifir sensoru baslatilamadi veya hazir degil */
+    DEOS_DTC_STEERING_CPR_MISMATCH      = 0x0202, /* Yapilandirilan ENCODER_CPR ile donanim CPR uyusmuyor */
+    DEOS_DTC_STEERING_CMD_TIMEOUT       = 0x0203, /* ACTIVE/READY modda direksiyon komutu zaman asimi */
+    DEOS_DTC_STEERING_MOTOR_NOT_READY   = 0x0204, /* Direksiyon motor surucusu baslatilamadi veya hazir degil */
+    DEOS_DTC_STEERING_OVERCURRENT       = 0x0205, /* Direksiyon motoru asiri akim sinirini asti */
 
     /* --- Brake Hatalari (0x0300 - 0x03FF) --- */
-    DEOS_FAULT_BRAKE_CMD_TIMEOUT          = 0x0300, /* ACTIVE modda fren komutu zaman asimi */
-    DEOS_FAULT_BRAKE_PRESSURE_SENSOR_FAULT = 0x0301, /* Hidrolik fren basinc sensoru kopuk/arizali */
-    DEOS_FAULT_BRAKE_ACTUATOR_STALL       = 0x0302, /* Fren aktuatoru sikisti veya hedef basinca ulasamadi */
-    DEOS_FAULT_BRAKE_OVERCURRENT          = 0x0303, /* Fren aktuatoru asiri akim sinirini asti */
-    DEOS_FAULT_BRAKE_ENDSTOP_FAULT        = 0x0304, /* Fren mekanik limit/endstop sensoru arizali */
-    DEOS_FAULT_BRAKE_LOW_PRESSURE         = 0x0305, /* Fren hatti basinci guvenli esigin altinda */
+    DEOS_DTC_BRAKE_CMD_TIMEOUT          = 0x0300, /* ACTIVE modda fren komutu zaman asimi */
+    DEOS_DTC_BRAKE_PRESSURE_SENSOR_FAULT = 0x0301, /* Hidrolik fren basinc sensoru kopuk/arizali */
+    DEOS_DTC_BRAKE_ACTUATOR_STALL       = 0x0302, /* Fren aktuatoru sikisti veya hedef basinca ulasamadi */
+    DEOS_DTC_BRAKE_OVERCURRENT          = 0x0303, /* Fren aktuatoru asiri akim sinirini asti */
+    DEOS_DTC_BRAKE_ENDSTOP_FAULT        = 0x0304, /* Fren mekanik limit/endstop sensoru arizali */
+    DEOS_DTC_BRAKE_LOW_PRESSURE         = 0x0305, /* Fren hatti basinci guvenli esigin altinda */
 
     /* --- BMS Hatalari (0x0400 - 0x04FF) --- */
-    DEOS_FAULT_BMS_PACK_OVERVOLTAGE       = 0x0400, /* Batarya paketi asiri voltaj */
-    DEOS_FAULT_BMS_PACK_UNDERVOLTAGE      = 0x0401, /* Batarya paketi dusuk voltaj */
-    DEOS_FAULT_BMS_CHARGE_OVERCURRENT     = 0x0402, /* Sarj asiri akim */
-    DEOS_FAULT_BMS_DISCHARGE_OVERCURRENT  = 0x0403, /* Desarj asiri akim */
-    DEOS_FAULT_BMS_OVERTEMPERATURE        = 0x0404, /* Batarya asiri sicaklik */
-    DEOS_FAULT_BMS_UNDERTEMPERATURE       = 0x0405, /* Batarya dusuk sicaklik */
-    DEOS_FAULT_BMS_CELL_IMBALANCE         = 0x0406, /* Hucreler arasi voltaj dengesizligi */
-    DEOS_FAULT_BMS_INTERNAL_ERROR         = 0x0407, /* Daly BMS dahili donanim/yazilim arizasi */
-    DEOS_FAULT_BMS_INVALID_MEASUREMENT    = 0x0408, /* Fiziksel sinir disi veya gecersiz BMS olcumu */
+    DEOS_DTC_BMS_PACK_OVERVOLTAGE       = 0x0400, /* Batarya paketi asiri voltaj */
+    DEOS_DTC_BMS_PACK_UNDERVOLTAGE      = 0x0401, /* Batarya paketi dusuk voltaj */
+    DEOS_DTC_BMS_CHARGE_OVERCURRENT     = 0x0402, /* Sarj asiri akim */
+    DEOS_DTC_BMS_DISCHARGE_OVERCURRENT  = 0x0403, /* Desarj asiri akim */
+    DEOS_DTC_BMS_OVERTEMPERATURE        = 0x0404, /* Batarya asiri sicaklik */
+    DEOS_DTC_BMS_UNDERTEMPERATURE       = 0x0405, /* Batarya dusuk sicaklik */
+    DEOS_DTC_BMS_CELL_IMBALANCE         = 0x0406, /* Hucreler arasi voltaj dengesizligi */
+    DEOS_DTC_BMS_INTERNAL_ERROR         = 0x0407, /* Daly BMS dahili donanim/yazilim arizasi */
+    DEOS_DTC_BMS_INVALID_MEASUREMENT    = 0x0408, /* Fiziksel sinir disi veya gecersiz BMS olcumu */
 
     /* --- BMS Gateway Hatalari (0x0500 - 0x05FF) --- */
-    DEOS_FAULT_GW_MAIN_COMM_LOST          = 0x0500, /* Ana Daly BMS (0x01) Classic CAN iletisimi kesildi */
-    DEOS_FAULT_GW_AUX_COMM_LOST           = 0x0501, /* Yardimci Daly BMS (0x02) Classic CAN iletisimi kesildi */
-    DEOS_FAULT_GW_CAN_BUS_OFF             = 0x0502, /* Daly Classic CAN (fdcan2) hatti Bus-Off */
-    DEOS_FAULT_GW_FD_BUS_OFF              = 0x0503, /* DEOS CAN-FD (fdcan1) hatti Bus-Off */
-    DEOS_FAULT_GW_INVALID_FRAME           = 0x0504, /* Gecersiz Daly BMS cercevesi */
-    DEOS_FAULT_GW_PROTOCOL_ERROR          = 0x0505, /* BMS gateway protokol veya parse hatasi */
+    DEOS_DTC_GW_MAIN_COMM_LOST          = 0x0500, /* Ana Daly BMS (0x01) Classic CAN iletisimi kesildi */
+    DEOS_DTC_GW_AUX_COMM_LOST           = 0x0501, /* Yardimci Daly BMS (0x02) Classic CAN iletisimi kesildi */
+    DEOS_DTC_GW_CAN_BUS_OFF             = 0x0502, /* Daly Classic CAN (fdcan2) hatti Bus-Off */
+    DEOS_DTC_GW_FD_BUS_OFF              = 0x0503, /* DEOS CAN-FD (fdcan1) hatti Bus-Off */
+    DEOS_DTC_GW_INVALID_FRAME           = 0x0504, /* Gecersiz Daly BMS cercevesi */
+    DEOS_DTC_GW_PROTOCOL_ERROR          = 0x0505, /* BMS gateway protokol veya parse hatasi */
 
     /* --- Sensor / IMU Hatalari (0x0600 - 0x06FF) --- */
-    DEOS_FAULT_IMU_I2C_BUS_ERROR          = 0x0600, /* IMU I2C aygiti hazir degil veya SCL/SDA kilitli (timeout) */
-    DEOS_FAULT_IMU_ACCEL_NOT_FOUND        = 0x0601, /* ADXL345 (0x53) NACK veya yanlis DEVID */
-    DEOS_FAULT_IMU_GYRO_NOT_FOUND         = 0x0602, /* ITG3205 (0x68) NACK veya yanlis WHO_AM_I */
-    DEOS_FAULT_IMU_MAG_NOT_FOUND          = 0x0603, /* Manyetometre (HMC5883L/QMC5883L) bulunamadi (6-DOF devam) */
-    DEOS_FAULT_IMU_READ_FAILED            = 0x0604, /* Calisma zamaninda IMU veri okuma veya kurtarma basarisiz */
+    DEOS_DTC_IMU_I2C_BUS_ERROR          = 0x0600, /* IMU I2C aygiti hazir degil veya SCL/SDA kilitli (timeout) */
+    DEOS_DTC_IMU_ACCEL_NOT_FOUND        = 0x0601, /* ADXL345 (0x53) NACK veya yanlis DEVID */
+    DEOS_DTC_IMU_GYRO_NOT_FOUND         = 0x0602, /* ITG3205 (0x68) NACK veya yanlis WHO_AM_I */
+    DEOS_DTC_IMU_MAG_NOT_FOUND          = 0x0603, /* Manyetometre (HMC5883L/QMC5883L) bulunamadi (6-DOF devam) */
+    DEOS_DTC_IMU_READ_FAILED            = 0x0604, /* Calisma zamaninda IMU veri okuma veya kurtarma basarisiz */
 
     /* --- Aydinlatma (Lighting) Hatalari (0x0700 - 0x07FF) --- */
-    DEOS_FAULT_LIGHTING_GPIO_INIT_FAILED  = 0x0700, /* Aydinlatma cikis GPIO/LED donanimi baslatilamadi */
-    DEOS_FAULT_LIGHTING_OPEN_LOAD         = 0x0701, /* Far/sinyal acik devre (kopuk lamba/kablo) */
-    DEOS_FAULT_LIGHTING_SHORT_CIRCUIT     = 0x0702, /* Far/sinyal kisa devre veya asiri akim */
+    DEOS_DTC_LIGHTING_GPIO_INIT_FAILED  = 0x0700, /* Aydinlatma cikis GPIO/LED donanimi baslatilamadi */
+    DEOS_DTC_LIGHTING_OPEN_LOAD         = 0x0701, /* Far/sinyal acik devre (kopuk lamba/kablo) */
+    DEOS_DTC_LIGHTING_SHORT_CIRCUIT     = 0x0702, /* Far/sinyal kisa devre veya asiri akim */
 
     /* --- Kalibrasyon (Calibration) Hatalari (0x0800 - 0x08FF) --- */
-    DEOS_FAULT_CAL_PRECONDITION_FAILED    = 0x0800, /* Kalibrasyon on kosullari saglanmadi (orn. arac hareketli) */
-    DEOS_FAULT_CAL_TIMEOUT                = 0x0801, /* Kalibrasyon rutini zaman asimina ugradi */
-    DEOS_FAULT_CAL_SENSOR_NOISE           = 0x0802, /* Kalibrasyon sirasinda asiri sensor gurultusu/titresim */
-    DEOS_FAULT_CAL_ENDSTOP_NOT_FOUND      = 0x0803, /* Kalibrasyonda mekanik son nokta (endstop) bulunamadi */
-    DEOS_FAULT_CAL_OVERCURRENT            = 0x0804, /* Kalibrasyon sirasinda asiri akim */
-    DEOS_FAULT_CAL_STORAGE_ERROR          = 0x0805, /* Kalibrasyon sonucu NVS'ye yazilamadi */
-    DEOS_FAULT_CAL_DATA_CORRUPT           = 0x0806, /* Kayitli kalibrasyon verisi CRC/butunluk hatali */
-    DEOS_FAULT_CAL_UNCALIBRATED           = 0x0807  /* Dugum henuz kalibre edilmemis */
-} deos_fault_id_t;
+    DEOS_DTC_CAL_PRECONDITION_FAILED    = 0x0800, /* Kalibrasyon on kosullari saglanmadi (orn. arac hareketli) */
+    DEOS_DTC_CAL_TIMEOUT                = 0x0801, /* Kalibrasyon rutini zaman asimina ugradi */
+    DEOS_DTC_CAL_SENSOR_NOISE           = 0x0802, /* Kalibrasyon sirasinda asiri sensor gurultusu/titresim */
+    DEOS_DTC_CAL_ENDSTOP_NOT_FOUND      = 0x0803, /* Kalibrasyonda mekanik son nokta (endstop) bulunamadi */
+    DEOS_DTC_CAL_OVERCURRENT            = 0x0804, /* Kalibrasyon sirasinda asiri akim */
+    DEOS_DTC_CAL_STORAGE_ERROR          = 0x0805, /* Kalibrasyon sonucu NVS'ye yazilamadi */
+    DEOS_DTC_CAL_DATA_CORRUPT           = 0x0806, /* Kayitli kalibrasyon verisi CRC/butunluk hatali */
+    DEOS_DTC_CAL_UNCALIBRATED           = 0x0807  /* Dugum henuz kalibre edilmemis */
+} deos_dtc_id_t;
 
 /*
- * Fault Severity Registry
+ * DTC Severity Registry
  */
 typedef enum {
-    DEOS_FAULT_SEVERITY_INFO     = 0x01,
-    DEOS_FAULT_SEVERITY_WARNING  = 0x02,
-    DEOS_FAULT_SEVERITY_ERROR    = 0x03,
-    DEOS_FAULT_SEVERITY_CRITICAL = 0x04
-} deos_fault_severity_t;
+    DEOS_DTC_SEVERITY_INFO     = 0x01,
+    DEOS_DTC_SEVERITY_WARNING  = 0x02,
+    DEOS_DTC_SEVERITY_ERROR    = 0x03,
+    DEOS_DTC_SEVERITY_CRITICAL = 0x04
+} deos_dtc_severity_t;
 
 /*
- * Fault State Registry
+ * DTC State Registry
  */
 typedef enum {
-    DEOS_FAULT_STATE_INACTIVE = 0x00,
-    DEOS_FAULT_STATE_ACTIVE   = 0x01,
-    DEOS_FAULT_STATE_LATCHED  = 0x02
-} deos_fault_state_t;
+    DEOS_DTC_STATE_INACTIVE = 0x00,
+    DEOS_DTC_STATE_ACTIVE   = 0x01,
+    DEOS_DTC_STATE_LATCHED  = 0x02
+} deos_dtc_state_t;
 
 #ifdef __cplusplus
 }
