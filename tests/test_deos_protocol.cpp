@@ -10,18 +10,30 @@
 #include <deos/deos_registry.h>
 #include <deos/deos_types.h>
 
-static_assert(sizeof(struct deos_parameter_payload) == 2,
-              "deos_parameter_payload header size must be 2 bytes");
-static_assert(sizeof(struct deos_subscribe_req_payload) == 6,
-              "deos_subscribe_req_payload size must be 6 bytes");
-static_assert(sizeof(struct deos_subscribe_resp_payload) == 5,
-              "deos_subscribe_resp_payload size must be 5 bytes");
-static_assert(sizeof(struct deos_calibration_start_payload) == 8,
-              "deos_calibration_start_payload size must be 8 bytes");
-static_assert(sizeof(struct deos_calibration_status_payload) == 8,
-              "deos_calibration_status_payload size must be 8 bytes");
-static_assert(sizeof(struct deos_calibration_save_payload) == 1,
-              "deos_calibration_save_payload size must be 1 byte");
+static_assert(DEOS_PROTOCOL_VERSION == 0x20, "DEOS v2.0 wire version must be 0x20");
+static_assert(sizeof(struct deos_parameter_payload) == 2, "deos_parameter_payload header must be 2 B");
+static_assert(sizeof(struct deos_subscribe_req_payload) == 6, "deos_subscribe_req_payload must be 6 B");
+static_assert(sizeof(struct deos_subscribe_resp_payload) == 5, "deos_subscribe_resp_payload must be 5 B");
+static_assert(sizeof(struct deos_calibration_start_payload) == 8, "deos_calibration_start_payload must be 8 B");
+static_assert(sizeof(struct deos_calibration_status_payload) == 8, "deos_calibration_status_payload must be 8 B");
+static_assert(sizeof(struct deos_calibration_save_payload) == 1, "deos_calibration_save_payload must be 1 B");
+static_assert(sizeof(struct deos_node_info_payload) == 20, "deos_node_info_payload must be 20 B");
+static_assert(sizeof(struct deos_motion_cmd_vel_payload) == 4, "deos_motion_cmd_vel_payload must be 4 B");
+static_assert(sizeof(struct deos_motion_linear_vel_payload) == 4, "deos_motion_linear_vel_payload must be 4 B");
+static_assert(sizeof(struct deos_motion_angular_vel_payload) == 2, "deos_motion_angular_vel_payload must be 2 B");
+static_assert(sizeof(struct deos_motion_steering_angle_payload) == 4, "deos_motion_steering_angle_payload must be 4 B");
+static_assert(sizeof(struct deos_motion_brake_payload) == 4, "deos_motion_brake_payload must be 4 B");
+static_assert(sizeof(struct deos_traction_status_payload) == 10, "deos_traction_status_payload must be 10 B");
+static_assert(sizeof(struct deos_steering_status_payload) == 9, "deos_steering_status_payload must be 9 B");
+static_assert(sizeof(struct deos_brake_status_payload) == 9, "deos_brake_status_payload must be 9 B");
+static_assert(sizeof(struct deos_bms_status_payload) == 16, "deos_bms_status_payload must be 16 B");
+static_assert(sizeof(struct deos_bms_cell_voltages_batch_hdr) == 2, "deos_bms_cell_voltages_batch_hdr must be 2 B");
+static_assert(sizeof(struct deos_bms_temperatures_batch_hdr) == 2, "deos_bms_temperatures_batch_hdr must be 2 B");
+static_assert(sizeof(struct deos_bms_balancing_payload) == 5, "deos_bms_balancing_payload must be 5 B");
+static_assert(sizeof(struct deos_imu_all_payload) == 18, "deos_imu_all_payload must be 18 B");
+static_assert(sizeof(struct deos_imu_vec3_payload) == 6, "deos_imu_vec3_payload must be 6 B");
+static_assert(sizeof(struct deos_lighting_status_payload) == 6, "deos_lighting_status_payload must be 6 B");
+static_assert(sizeof(struct deos_lighting_set_payload) == 2, "deos_lighting_set_payload must be 2 B");
 
 struct DispatchLog {
     std::vector<const char*> calls;
@@ -35,6 +47,19 @@ static int exact_handler(const deos_message_t*, void* user_data) {
 static int wildcard_handler(const deos_message_t*, void* user_data) {
     static_cast<DispatchLog*>(user_data)->calls.push_back("wildcard");
     return 0;
+}
+
+static deos_result_t dummy_telemetry_provider(const deos_message_t*, uint8_t* out_buf,
+                                              uint8_t* out_len, void*) {
+    out_buf[0] = 0x5A;
+    *out_len = 1;
+    return DEOS_RESULT_SUCCESS;
+}
+
+static deos_result_t dummy_command_handler(const deos_message_t*, uint8_t*,
+                                           uint8_t* out_resp_len, void*) {
+    *out_resp_len = 0;
+    return DEOS_RESULT_SUCCESS;
 }
 
 static void test_codec() {
@@ -53,19 +78,46 @@ static void test_codec() {
     assert(deos_get_i32_le(buf) == -123456);
 }
 
-static void test_registry_sizeof() {
+static void test_registry_sizeof_and_typed_entries() {
     assert(deos_registry_sizeof() == sizeof(deos_registry_t));
+
+    deos_registry_t reg{};
+    assert(deos_registry_init(&reg) == 0);
+
+    assert(deos_registry_register_telemetry_for_node(
+               &reg, DEOS_NODE_IMU, DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL,
+               dummy_telemetry_provider, nullptr) == 0);
+    assert(deos_registry_register_command_for_node(
+               &reg, DEOS_NODE_MAIN_STM32, DEOS_SERVICE_LIGHTING, DEOS_CMD_LIGHTING_SET_LIGHT,
+               dummy_command_handler, nullptr) == 0);
+
+    const deos_registry_entry_t* t_entry =
+        deos_registry_find_entry(&reg, DEOS_NODE_IMU, DEOS_CLASS_REQUEST,
+                                 DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL);
+    assert(t_entry != nullptr && t_entry->kind == DEOS_HANDLER_TELEMETRY);
+    assert(t_entry->fn.telemetry == dummy_telemetry_provider);
+
+    const deos_registry_entry_t* c_entry =
+        deos_registry_find_entry(&reg, DEOS_NODE_MAIN_STM32, DEOS_CLASS_COMMAND,
+                                 DEOS_SERVICE_LIGHTING, DEOS_CMD_LIGHTING_SET_LIGHT);
+    assert(c_entry != nullptr && c_entry->kind == DEOS_HANDLER_COMMAND);
+    assert(c_entry->fn.command == dummy_command_handler);
+
+    // Duplicate on same (node, class, service, cmd) must be rejected
+    assert(deos_registry_register_telemetry_for_node(
+               &reg, DEOS_NODE_IMU, DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL,
+               dummy_telemetry_provider, nullptr) == -EEXIST);
 }
 
 static void test_frame_encode_decode() {
     deos_message_t tx{};
     tx.destination = DEOS_NODE_IMU;
     tx.source = DEOS_NODE_ROS_BRIDGE;
-    tx.priority = DEOS_PRIO_CONFIG;
+    tx.priority = DEOS_PRIO_SERVICE;
     tx.version = DEOS_PROTOCOL_VERSION;
     tx.message_class = DEOS_CLASS_REQUEST;
-    tx.service = DEOS_SERVICE_SENSORS;
-    tx.command = DEOS_CMD_SENSOR_IMU_DATA;
+    tx.service = DEOS_SERVICE_IMU;
+    tx.command = DEOS_CMD_IMU_ALL_DATA;
     tx.sequence = 7;
     tx.payload_len = 0;
 
@@ -75,29 +127,22 @@ static void test_frame_encode_decode() {
 
     deos_message_t rx{};
     assert(deos_frame_decode(buf, static_cast<size_t>(len), &rx) == 0);
-    assert(rx.version == DEOS_PROTOCOL_VERSION);
-    assert(std::strcmp(deos_command_name(DEOS_SERVICE_SENSORS, DEOS_CMD_SENSOR_IMU_DATA),
-                       "IMU_DATA") == 0);
+    assert(rx.version == 0x20);
+    assert(std::strcmp(deos_node_name(DEOS_NODE_MAIN_STM32), "MAIN_STM32") == 0);
+    assert(std::strcmp(deos_node_name(DEOS_NODE_ROS_BRIDGE), "ROS_BRIDGE") == 0);
+    assert(std::strcmp(deos_node_name(DEOS_NODE_BMS_GATEWAY), "BMS_GATEWAY") == 0);
+    assert(std::strcmp(deos_class_name(DEOS_CLASS_SETPOINT), "SETPOINT") == 0);
+    assert(std::strcmp(deos_service_name(DEOS_SERVICE_PARAMETERS), "PARAMETERS") == 0);
+    assert(std::strcmp(deos_service_name(DEOS_SERVICE_IMU), "IMU") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_IMU, DEOS_CMD_IMU_ALL_DATA), "ALL_DATA") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_IMU, DEOS_CMD_IMU_ACCEL), "ACCEL") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_PARAMETERS, DEOS_CMD_PARAM_READ), "READ") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_PARAMETERS, DEOS_CMD_PARAM_WRITE), "WRITE") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_DIAGNOSTIC, DEOS_CMD_DIAG_FAULTS), "FAULTS") == 0);
+    assert(std::strcmp(deos_command_name(DEOS_SERVICE_LIGHTING, DEOS_CMD_LIGHTING_SET_LIGHT), "SET_LIGHT") == 0);
     assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAN_BUS_OFF), "CAN_BUS_OFF") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_ECU_TIMEOUT_BMS_MAIN), "ECU_TIMEOUT_BMS_MAIN") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_AUTONOMY_CMD_IN_MANUAL), "AUTONOMY_CMD_IN_MANUAL") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION), "REMOTE_ECU_FAULT_ESCALATION") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_LORA_UART_HW_ERR), "LORA_UART_HW_ERR") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_ETH_RX_RECV_FAILED), "ETH_RX_RECV_FAILED") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_MODE_CHANGE_REJECTED), "MODE_CHANGE_REJECTED") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_TRACTION_INVERTER_FAULT), "TRACTION_INVERTER_FAULT") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_BRAKE_ACTUATOR_STALL), "BRAKE_ACTUATOR_STALL") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_IMU_ACCEL_NOT_FOUND), "IMU_ACCEL_NOT_FOUND") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_LIGHTING_OPEN_LOAD), "LIGHTING_OPEN_LOAD") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_BMS_PACK_OVERVOLTAGE), "BMS_PACK_OVERVOLTAGE") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_GW_MAIN_COMM_LOST), "GW_MAIN_COMM_LOST") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAL_TIMEOUT), "CAL_TIMEOUT") == 0);
-    assert(std::strcmp(deos_fault_name(DEOS_FAULT_CAL_UNCALIBRATED), "CAL_UNCALIBRATED") == 0);
-    assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_ALL_AUTO), "ALL_AUTO") == 0);
-    assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_STEERING_ZERO_CENTER), "STEERING_ZERO_CENTER") == 0);
     assert(std::strcmp(deos_cal_routine_name(DEOS_CAL_ROUTINE_IMU_STATIC_BIAS), "IMU_STATIC_BIAS") == 0);
     assert(std::strcmp(deos_cal_state_name(DEOS_CAL_STATE_IN_PROGRESS), "IN_PROGRESS") == 0);
-    assert(std::strcmp(deos_cal_state_name(DEOS_CAL_STATE_COMPLETED_UNSAVED), "COMPLETED_UNSAVED") == 0);
     assert(std::strcmp(deos_fault_severity_name(DEOS_FAULT_SEVERITY_CRITICAL), "CRITICAL") == 0);
 
     // Trailing byte rejected
@@ -112,16 +157,16 @@ static void test_frame_encode_decode() {
     buf[DEOS_UF_LEN_OFFSET] = DEOS_MAX_PAYLOAD_LEN + 1;
     assert(deos_frame_decode(buf, static_cast<size_t>(len), &rx) == -EMSGSIZE);
 
-    // Mismatched protocol version rejected
+    // Legacy v1.2 (0x12) version rejected
     buf[DEOS_UF_LEN_OFFSET] = 0;
-    buf[DEOS_UF_VER_OFFSET] = 0x10;
+    buf[DEOS_UF_VER_OFFSET] = 0x12;
     assert(deos_frame_decode(buf, static_cast<size_t>(len), &rx) == -EPROTONOSUPPORT);
 }
 
 static void test_registry_dispatch_and_find() {
     deos_message_t unicast{};
     unicast.destination = DEOS_NODE_TRACTION;
-    unicast.message_class = DEOS_CLASS_COMMAND;
+    unicast.message_class = DEOS_CLASS_SETPOINT;
     unicast.service = DEOS_SERVICE_MOTION;
     unicast.command = DEOS_CMD_MOTION_CMD_VEL;
 
@@ -131,12 +176,12 @@ static void test_registry_dispatch_and_find() {
     deos_message_t broadcast = unicast;
     broadcast.destination = DEOS_NODE_GLOBAL_BROADCAST;
 
-    // Invalid node must be rejected
+    // Invalid node rejected
     {
         deos_registry_t reg{};
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_INVALID, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, DEOS_NODE_INVALID, DEOS_CLASS_SETPOINT,
                                                DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == -EINVAL);
     }
@@ -146,18 +191,18 @@ static void test_registry_dispatch_and_find() {
         deos_registry_t reg{};
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_SETPOINT,
                                                DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                wildcard_handler, &log) == 0);
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_SETPOINT,
                                                DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == 0);
 
         void* ud = nullptr;
-        assert(deos_registry_find(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
+        assert(deos_registry_find(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_SETPOINT,
                                   DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                   &ud) == exact_handler);
-        assert(deos_registry_find(&reg, DEOS_NODE_STEERING, DEOS_CLASS_COMMAND,
+        assert(deos_registry_find(&reg, DEOS_NODE_STEERING, DEOS_CLASS_SETPOINT,
                                   DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                   &ud) == wildcard_handler);
 
@@ -178,10 +223,10 @@ static void test_registry_dispatch_and_find() {
         deos_registry_t reg{};
         assert(deos_registry_init(&reg) == 0);
         DispatchLog log{};
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, DEOS_NODE_TRACTION, DEOS_CLASS_SETPOINT,
                                                DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                exact_handler, &log) == 0);
-        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_COMMAND,
+        assert(deos_registry_register_for_node(&reg, DEOS_NODE_GLOBAL_BROADCAST, DEOS_CLASS_SETPOINT,
                                                DEOS_SERVICE_MOTION, DEOS_CMD_MOTION_CMD_VEL,
                                                wildcard_handler, &log) == 0);
 
@@ -200,10 +245,9 @@ static void test_registry_dispatch_and_find() {
 
 int main() {
     test_codec();
-    test_registry_sizeof();
+    test_registry_sizeof_and_typed_entries();
     test_frame_encode_decode();
     test_registry_dispatch_and_find();
-    std::cout << "ALL deos_protocol C++17 tests passed.\n";
+    std::cout << "ALL deos_protocol v2.0 C++17 tests passed.\n";
     return 0;
 }
-

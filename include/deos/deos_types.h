@@ -18,7 +18,7 @@ extern "C" {
 
 /*
  * Core DEOS Message Structure
- * Reusable container for DEOS protocol messages independent of CAN transport.
+ * Reusable container for DEOS protocol messages independent of physical transport.
  */
 typedef struct {
     deos_priority_t priority;
@@ -46,9 +46,35 @@ struct deos_config {
 };
 
 /*
- * Message Handler Type
+ * Handler Function Pointer Types
+ *
+ * 1) Raw handler: fire-and-forget (SETPOINT), passive listeners (STATUS/EVENT/RESPONSE),
+ *    or asynchronous handlers (e.g. BMS Daly CAN wait).
+ * 2) Telemetry provider: compile-time enforced deos_result_t return for REQUEST + SUBSCRIBE.
+ *    Core automatically emits RESPONSE [result, buf] on unicast REQUEST, and raw STATUS [buf]
+ *    on SUBSCRIBE / ON_CHANGE ticks.
+ * 3) Command handler: compile-time enforced deos_result_t return for discrete COMMANDs.
+ *    Core automatically emits RESPONSE [result, opt_buf] on unicast and suppresses broadcast.
  */
 typedef int (*deos_message_handler_t)(const deos_message_t *message, void *user_data);
+
+typedef deos_result_t (*deos_telemetry_provider_t)(
+    const deos_message_t *req,
+    uint8_t *out_buf,
+    uint8_t *out_len,
+    void *user_data);
+
+typedef deos_result_t (*deos_command_handler_t)(
+    const deos_message_t *cmd,
+    uint8_t *out_resp_buf,
+    uint8_t *out_resp_len,
+    void *user_data);
+
+typedef enum {
+    DEOS_HANDLER_RAW       = 0,
+    DEOS_HANDLER_TELEMETRY = 1,
+    DEOS_HANDLER_COMMAND   = 2
+} deos_handler_kind_t;
 
 /*
  * Transport Type
@@ -65,7 +91,7 @@ typedef enum {
 } deos_transport_t;
 
 /*
- * SYSTEM Command Payloads
+ * SYSTEM Payloads (Service 0x00)
  */
 struct deos_heartbeat_payload {
     uint8_t current_state; /* deos_state_t */
@@ -88,8 +114,8 @@ struct deos_subscribe_resp_payload {
 } __attribute__((packed));
 
 struct deos_unsubscribe_req_payload {
-    uint8_t  target_service;
-    uint8_t  target_command;
+    uint8_t target_service;
+    uint8_t target_command;
 } __attribute__((packed));
 
 /*
@@ -104,32 +130,93 @@ typedef enum {
 } deos_hw_type_t;
 
 /*
- * GET_NODE_INFO Response Payload (DOC-ICD-NET-001 Section 3 - 20 Bytes Little-Endian)
+ * SYSTEM / NODE_INFO Response Payload (20 Bytes Little-Endian)
  */
 struct deos_node_info_payload {
     uint8_t  result_code;        /* 0x00: SUCCESS (deos_result_t) */
     uint8_t  node_id;            /* Logical Node ID (deos_node_id_t) */
     uint8_t  hw_type;            /* Hardware type (deos_hw_type_t) */
-    uint8_t  proto_version;      /* Protocol wire version (0x12 = v1.2) */
+    uint8_t  proto_version;      /* Protocol wire version (0x20 = v2.0) */
     uint8_t  fw_version_major;   /* Firmware Version - Major */
     uint8_t  fw_version_minor;   /* Firmware Version - Minor */
     uint8_t  fw_version_patch;   /* Firmware Version - Patch */
     uint8_t  reserved;           /* 0x00 alignment padding */
     uint32_t git_hash;           /* 4-byte Git commit prefix */
-    uint32_t supported_services; /* Bitmask: (1 << DEOS_SERVICE_SYSTEM) | ... */
+    uint32_t supported_services; /* Bitmask: (1U << DEOS_SERVICE_SYSTEM) | ... */
     uint32_t uptime_s;           /* Uptime in seconds */
 } __attribute__((packed));
 
 /*
- * MOTION Command Payloads (Service 0x09)
+ * DIAGNOSTIC Payloads (Service 0x01)
+ */
+struct deos_diagnostic_fault_payload {
+    uint16_t fault_id;
+    uint8_t  severity;
+    uint8_t  state;
+    uint16_t occurrence_count;
+    uint32_t last_occurrence_time; /* ms */
+} __attribute__((packed));
+
+struct deos_diag_net_stats_resp_payload {
+    uint8_t  result_code;        /* deos_result_t (0x00 = SUCCESS) */
+    uint8_t  transport_id;       /* deos_transport_t (0xFF = End-of-List sentinel) */
+    uint32_t rx_frames;          /* Successfully received frames */
+    uint32_t tx_frames;          /* Successfully transmitted frames */
+    uint32_t rx_bytes;           /* Total received bytes */
+    uint32_t tx_bytes;           /* Total transmitted bytes */
+    uint32_t dropped_no_route;   /* Frames dropped due to unmapped/unavailable route */
+    uint32_t dropped_queue_full; /* Frames dropped due to full TX/RX queue */
+    uint32_t crc_errors;         /* Frame CRC / decode errors */
+} __attribute__((packed));
+
+/*
+ * CALIBRATION Payloads (Service 0x02)
+ */
+#define DEOS_CAL_FLAG_AUTO_SAVE 0x01
+#define DEOS_CAL_FLAG_DRY_RUN   0x02
+
+struct deos_calibration_start_payload {
+    uint8_t  routine_id; /* deos_cal_routine_id_t */
+    uint8_t  flags;      /* DEOS_CAL_FLAG_* bitmask */
+    uint16_t timeout_s;  /* 0 = node default timeout */
+    int32_t  arg0;       /* Optional routine-specific argument */
+} __attribute__((packed));
+
+struct deos_calibration_status_payload {
+    uint8_t  cal_state;      /* deos_cal_state_t */
+    uint8_t  active_routine; /* deos_cal_routine_id_t */
+    uint8_t  progress_pct;   /* 0..100 */
+    uint8_t  step_id;        /* Routine-specific sub-step index */
+    uint16_t last_fault_id;  /* 0x0800+ fault ID on failure, else 0x0000 */
+    uint16_t valid_mask;     /* Bitmask of routines with valid persisted data */
+} __attribute__((packed));
+
+struct deos_calibration_save_payload {
+    uint8_t routine_id; /* 0x00 = last completed routine */
+} __attribute__((packed));
+
+/*
+ * PARAMETERS Payloads (Service 0x03)
+ */
+struct deos_parameter_payload {
+    uint16_t parameter_id;
+#if defined(__cplusplus) && (defined(__GNUC__) || defined(__clang__))
+    __extension__ uint8_t value[]; /* Variable length, msg->payload_len - 2 */
+#elif !defined(__cplusplus)
+    uint8_t value[]; /* Variable length, msg->payload_len - 2 */
+#endif
+} __attribute__((packed));
+
+/*
+ * MOTION Setpoint Payloads (Service 0x04 — DEOS_CLASS_SETPOINT)
  */
 struct deos_motion_cmd_vel_payload {
-    int16_t linear_x;  /* 0.001 m/s  (mm/s),   signed: + forward, - reverse (-32.768..+32.767 m/s)  */
-    int16_t angular_z; /* 0.001 rad/s (mrad/s), signed: REP-103 + Left, - Right (-32.768..+32.767 rad/s) */
+    int16_t linear_x;  /* 0.001 m/s  (mm/s),   signed: + forward, - reverse */
+    int16_t angular_z; /* 0.001 rad/s (mrad/s), signed: REP-103 + Left, - Right */
 } __attribute__((packed));
 
 struct deos_motion_linear_vel_payload {
-    int16_t linear_x;     /* 0.001 m/s (mm/s), signed: + forward, - reverse */
+    int16_t linear_x;     /* 0.001 m/s (mm/s), signed */
     int16_t target_accel; /* 0.01 m/s^2 */
 } __attribute__((packed));
 
@@ -148,186 +235,102 @@ struct deos_motion_brake_payload {
 } __attribute__((packed));
 
 /*
- * TRACTION Command Payloads (Service 0x01)
+ * TRACTION Payloads (Service 0x05)
  */
+struct deos_traction_status_payload {
+    int16_t current_speed;    /* 0.001 m/s (mm/s), signed: + forward, - reverse */
+    int16_t motor_current;    /* 0.1 A, signed: + drive, - regen */
+    int16_t inverter_temp;    /* 0.1 degC */
+    int16_t motor_temp;       /* 0.1 degC */
+    uint8_t flags;            /* DEOS_TRACTION_FLAG_* */
+    uint8_t torque_limit_pct; /* Active torque cap 0..100 % */
+} __attribute__((packed));
+
 struct deos_traction_torque_limit_payload {
     uint16_t torque_limit; /* 0.01 % (0..10000) */
 } __attribute__((packed));
 
 /*
- * STEERING Command Payloads (Service 0x02)
+ * STEERING Payloads (Service 0x06)
  */
-struct deos_steering_mode_payload {
-    uint8_t mode;
+struct deos_steering_status_payload {
+    int16_t current_angle;    /* 0.01 deg, signed (+ left) */
+    int16_t motor_current;    /* 0.1 A, signed */
+    int16_t motor_temp;       /* 0.1 degC */
+    int16_t chassis_yaw_rate; /* 0.01 deg/s */
+    uint8_t flags;            /* DEOS_STEERING_FLAG_* */
 } __attribute__((packed));
 
 /*
- * BRAKE Command Payloads (Service 0x03)
+ * BRAKE Payloads (Service 0x07)
  */
-struct deos_brake_mode_payload {
-    uint8_t mode;
+struct deos_brake_status_payload {
+    uint16_t current_position;           /* 0.01 mm */
+    uint16_t actuator_force;             /* 1 N */
+    int16_t  motor_current;              /* 0.1 A, signed */
+    int16_t  chassis_longitudinal_accel; /* 0.01 m/s^2 */
+    uint8_t  flags;                      /* DEOS_BRAKE_FLAG_* */
 } __attribute__((packed));
 
 struct deos_brake_park_payload {
-    uint8_t target_park_brake;
-} __attribute__((packed));
-
-struct deos_brake_prefill_payload {
-    uint8_t prefill_cmd;
+    uint8_t target_park_brake; /* 0: release, 1: engage */
 } __attribute__((packed));
 
 /*
- * BMS Command Payloads
+ * BMS Payloads (Service 0x08 — Batched Telemetry)
  */
+#define DEOS_BMS_MAX_BATCH_ITEMS 28U /* (59B max response body - 2B hdr) / 2B = 28 items/frame */
+
 struct deos_bms_status_payload {
     uint16_t pack_voltage;             /* 0.01 V */
     int16_t  pack_current;             /* 0.1 A */
     uint16_t state_of_charge;          /* 0.01 % */
     int16_t  bms_temperature;          /* 0.1 degC */
-    uint16_t minimum_cell_voltage;     /* 0.001 V */
-    uint16_t maximum_cell_voltage;     /* 0.001 V */
+    uint16_t minimum_cell_voltage;     /* 0.001 V (mV) */
+    uint16_t maximum_cell_voltage;     /* 0.001 V (mV) */
     uint16_t nominal_pack_voltage;     /* 0.01 V */
     uint8_t  cell_count;
     uint8_t  temperature_sensor_count;
 } __attribute__((packed));
 
-struct deos_bms_cell_voltage_payload {
-    uint8_t  cell_index;
-    uint16_t cell_voltage; /* 0.001 V */
+struct deos_bms_cell_voltages_batch_hdr {
+    uint8_t start_index; /* 1-based first cell index (0 = empty) */
+    uint8_t count;       /* Number of uint16_t mV values following (0..28) */
 } __attribute__((packed));
 
-struct deos_bms_temperature_payload {
-    uint8_t sensor_index;
-    int16_t temperature; /* 0.1 degC */
+struct deos_bms_temperatures_batch_hdr {
+    uint8_t start_index; /* 1-based first sensor index (0 = empty) */
+    uint8_t count;       /* Number of int16_t (0.1 degC) values following (0..28) */
 } __attribute__((packed));
 
 struct deos_bms_balancing_payload {
-    uint8_t cell_index;
-    uint8_t balancing_state;
+    uint8_t  cell_count;     /* Total cells in pack (e.g. 20 or 7) */
+    uint32_t balancing_mask; /* Bit (i) = Cell #(i+1) balancing active (up to 32 cells) */
 } __attribute__((packed));
 
 /*
- * DIAGNOSTIC Command Payloads
+ * IMU Payloads (Service 0x09)
  */
-struct deos_diagnostic_fault_payload {
-    uint16_t fault_id;
-    uint8_t  severity;
-    uint8_t  state;
-    uint16_t occurrence_count;
-    uint32_t last_occurrence_time; /* ms */
-} __attribute__((packed));
-
-/*
- * PARAMETER Command Payloads
- */
-struct deos_parameter_payload {
-    uint16_t parameter_id;
-#if defined(__cplusplus) && (defined(__GNUC__) || defined(__clang__))
-    __extension__ uint8_t value[]; /* Variable length, implicitly defined by DEOS message length - 2 */
-#elif !defined(__cplusplus)
-    uint8_t value[]; /* Variable length, implicitly defined by DEOS message length - 2 */
-#endif
-} __attribute__((packed));
-
-/*
- * CALIBRATION Command Payloads (Service 0x05)
- */
-#define DEOS_CAL_FLAG_AUTO_SAVE 0x01
-#define DEOS_CAL_FLAG_DRY_RUN   0x02
-
-struct deos_calibration_start_payload {
-    uint8_t  routine_id;   /* deos_cal_routine_id_t */
-    uint8_t  flags;        /* DEOS_CAL_FLAG_* bitmask */
-    uint16_t timeout_s;    /* 0 = node default timeout */
-    int32_t  arg0;         /* Optional routine-specific argument (e.g. distance in mm) */
-} __attribute__((packed));
-
-struct deos_calibration_status_payload {
-    uint8_t  cal_state;      /* deos_cal_state_t */
-    uint8_t  active_routine; /* deos_cal_routine_id_t */
-    uint8_t  progress_pct;   /* 0..100 */
-    uint8_t  step_id;        /* Routine-specific sub-step index */
-    uint16_t last_fault_id;  /* 0x0800+ fault ID on failure, else 0x0000 */
-    uint16_t valid_mask;     /* Bitmask of routines with valid persisted data */
-} __attribute__((packed));
-
-struct deos_calibration_save_payload {
-    uint8_t  routine_id;   /* 0x00 = last completed routine */
-} __attribute__((packed));
-
-/*
- * TRACTION Status Payload
- */
-struct deos_traction_status_payload {
-    int16_t  current_speed;     /* 0.001 m/s (mm/s), signed: + forward, - reverse */
-    uint16_t motor_current;     /* 0.1 A */
-    int16_t  inverter_temp;     /* 0.1 degC */
-    int16_t  motor_temp;        /* 0.1 degC */
-    uint8_t  reserved;          /* 0x00 (formerly current_gear - reserved) */
-    uint8_t  wheel_slip_state;
-} __attribute__((packed));
-
-/*
- * STEERING Status Payload
- */
-struct deos_steering_status_payload {
-    int16_t  current_angle;     /* 0.01 deg */
-    uint16_t motor_current;     /* 0.1 A */
-    int16_t  motor_temp;        /* 0.1 degC */
-    int16_t  chassis_yaw_rate;  /* 0.01 deg/s */
-    uint8_t  is_tracking_target;
-} __attribute__((packed));
-
-/*
- * BRAKE Status Payload
- */
-struct deos_brake_status_payload {
-    uint16_t current_position;           /* 0.01 mm */
-    uint16_t actuator_force;             /* 1 N */
-    uint16_t motor_current;              /* 0.1 A */
-    int16_t  chassis_longitudinal_accel; /* 0.01 m/s^2 */
-    uint8_t  brake_system_active;
-    uint8_t  park_brake_state;
-} __attribute__((packed));
-
-/*
- * SENSORS Status Payload
- */
-struct deos_sensor_imu_payload {
-    int16_t accel_x;    /* 0.01 m/s^2 */
+struct deos_imu_all_payload {
+    int16_t accel_x; /* 0.01 m/s^2 */
     int16_t accel_y;
     int16_t accel_z;
-    int16_t gyro_x;     /* 0.01 deg/s */
+    int16_t gyro_x;  /* 0.01 deg/s */
     int16_t gyro_y;
     int16_t gyro_z;
-    int16_t mag_x;      /* 1 uT or mG (Depends on sensor scaling, typical uT) */
+    int16_t mag_x;   /* 0.1 uT */
     int16_t mag_y;
     int16_t mag_z;
 } __attribute__((packed));
 
-/*
- * DIAGNOSTIC Network Statistics Response Payload (30 Bytes Little-Endian)
- * Returned in DEOS_CLASS_RESPONSE for DEOS_CMD_DIAG_GET_NET_STATS (0x04).
- *
- * Request payload:
- *   - 1 byte transport_id (0..DEOS_TRANSPORT_COUNT-1): single RESPONSE for that transport.
- *   - 0 bytes or 1 byte 0xFF (DEOS_TRANSPORT_UNKNOWN): paced list of all physical
- *     transports terminated by a sentinel RESPONSE with transport_id = 0xFF.
- */
-struct deos_diag_net_stats_resp_payload {
-    uint8_t  result_code;        /* deos_result_t (0x00 = SUCCESS) */
-    uint8_t  transport_id;       /* deos_transport_t (0xFF = End-of-List sentinel) */
-    uint32_t rx_frames;          /* Successfully received frames */
-    uint32_t tx_frames;          /* Successfully transmitted frames */
-    uint32_t rx_bytes;           /* Total received bytes */
-    uint32_t tx_bytes;           /* Total transmitted bytes */
-    uint32_t dropped_no_route;   /* Frames dropped due to unmapped/unavailable route */
-    uint32_t dropped_queue_full; /* Frames dropped due to full TX/RX queue */
-    uint32_t crc_errors;         /* Frame CRC / decode errors */
+struct deos_imu_vec3_payload {
+    int16_t x; /* ACCEL: 0.01 m/s^2 | GYRO: 0.01 deg/s | MAG: 0.1 uT */
+    int16_t y;
+    int16_t z;
 } __attribute__((packed));
 
 /*
- * LIGHTING Status Payload
+ * LIGHTING Payloads (Service 0x0A)
  */
 struct deos_lighting_status_payload {
     uint8_t headlight_state;   /* deos_light_state_t (0: OFF, 1: ON, 2: BLINKING, 3: FAULT) */
@@ -336,6 +339,11 @@ struct deos_lighting_status_payload {
     uint8_t turn_right_state;  /* deos_light_state_t */
     uint8_t hazard_state;      /* deos_light_state_t */
     uint8_t fault_flags;       /* Bitmask: b0=Headlight, b1=Brake, b2=TurnL, b3=TurnR */
+} __attribute__((packed));
+
+struct deos_lighting_set_payload {
+    uint8_t light_id; /* deos_light_id_t (0x01..0x05, 0xFF) */
+    uint8_t state;    /* 0: OFF, 1: ON/ACTIVE */
 } __attribute__((packed));
 
 #ifdef __cplusplus

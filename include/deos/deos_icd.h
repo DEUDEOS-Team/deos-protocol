@@ -6,9 +6,9 @@ extern "C" {
 #endif
 
 /*
- * DEOS Protocol Version
+ * DEOS Protocol Version (v2.0 = 0x20)
  */
-#define DEOS_PROTOCOL_VERSION 0x12
+#define DEOS_PROTOCOL_VERSION 0x20
 
 /*
  * DEOS Timing & Limits Configuration
@@ -19,9 +19,9 @@ extern "C" {
 
 /* Network Management */
 #define DEOS_HEARTBEAT_PERIOD_MS      1000    /* Nominal heartbeat interval when subscribed */
-#define DEOS_PING_TIMEOUT_MS          100     /* Max wait time for PONG */
+#define DEOS_PING_TIMEOUT_MS          100     /* Max wait time for PING response */
 
-/* Common Header Layout */
+/* Common Header Layout (CAN-FD Data Phase) */
 #define DEOS_COMMON_HEADER_SIZE 4
 #define DEOS_VERSION_OFFSET     0
 #define DEOS_SEQUENCE_OFFSET    1
@@ -50,218 +50,126 @@ extern "C" {
 #define DEOS_CAN_SOURCE_MASK         0xFF
 
 /*
- * Priority Registry
+ * Priority Registry (0 = highest CAN arbitration & queue priority)
  */
 typedef enum {
     DEOS_PRIO_EMERGENCY        = 0,
     DEOS_PRIO_CRITICAL_CONTROL = 1,
     DEOS_PRIO_CONTROL          = 2,
     DEOS_PRIO_STATUS           = 3,
-    DEOS_PRIO_CONFIG           = 4,
-    DEOS_PRIO_NETWORK          = 5,
+    DEOS_PRIO_SERVICE          = 4, /* Calibration, Parameters, Subscriptions */
+    DEOS_PRIO_NETWORK          = 5, /* Heartbeat, Ping, Node Info */
     DEOS_PRIO_LOW              = 6,
     DEOS_PRIO_BACKGROUND       = 7
 } deos_priority_t;
 
 /*
- * Node Registry
+ * Node Registry (Compacted v2.0 Address Blocks)
+ *   0x00       : Invalid
+ *   0x01..0x0F : Central VCU & External Peers
+ *   0x10..0x1F : Actuator & Sensor Nodes
+ *   0x20..0x2F : Power / BMS Nodes
+ *   0xF0..0xFD : Diagnostic / Service Tools
+ *   0xFE..0xFF : Broadcast Addresses
  */
 typedef enum {
-    DEOS_NODE_INVALID        = 0x00,
-    DEOS_NODE_TEXTUAL        = 0x01,
-    DEOS_NODE_GROUND_CONTROL = 0x02,
-    DEOS_NODE_MAIN_STM32     = 0x03,
-    DEOS_NODE_ROS_BRIDGE     = 0x04,
+    DEOS_NODE_INVALID          = 0x00,
 
-    DEOS_NODE_TRACTION       = 0x10,
-    DEOS_NODE_STEERING       = 0x11,
-    DEOS_NODE_BRAKE          = 0x12,
-    DEOS_NODE_IMU            = 0x13,
+    /* Central & External */
+    DEOS_NODE_MAIN_STM32       = 0x01,
+    DEOS_NODE_GROUND_CONTROL   = 0x02,
+    DEOS_NODE_ROS_BRIDGE       = 0x03,
 
-    DEOS_NODE_BMS_MAIN       = 0x20,
-    DEOS_NODE_BMS_AUX        = 0x21,
+    /* Actuators & Sensors */
+    DEOS_NODE_TRACTION         = 0x10,
+    DEOS_NODE_STEERING         = 0x11,
+    DEOS_NODE_BRAKE            = 0x12,
+    DEOS_NODE_IMU              = 0x13,
 
-    DEOS_NODE_BMS_GATEWAY    = 0x30,
+    /* Power / BMS */
+    DEOS_NODE_BMS_MAIN         = 0x20,
+    DEOS_NODE_BMS_AUX          = 0x21,
+    DEOS_NODE_BMS_GATEWAY      = 0x22,
 
-    DEOS_NODE_DIAG_TOOL      = 0xF0,
-
-    DEOS_NODE_CAN_BROADCAST      = 0xFE,
-    DEOS_NODE_GLOBAL_BROADCAST   = 0xFF
+    /* Diagnostic & Broadcast */
+    DEOS_NODE_DIAG_TOOL        = 0xF0,
+    DEOS_NODE_CAN_BROADCAST    = 0xFE,
+    DEOS_NODE_GLOBAL_BROADCAST = 0xFF
 } deos_node_id_t;
 
 /*
- * Message Class Registry
- * 
- * REQUEST:   bilgi / durum / işlem sonucu talep eder
- * RESPONSE:  REQUEST cevabını veya cevap gerektiren transactional operation sonucunu taşır
- * COMMAND:   çalışma davranışını / gerçek zamanlı kontrolü değiştirir
- * CONFIG:    çalışma parametrelerini değiştirir
- * STATUS:    unsolicited durum / telemetry bilgisidir
- * EVENT:     asynchronous olay / fault bildirimidir
+ * Message Class Registry (v2.0 — 6 Zero-Exception Classes, CAN-Priority Ordered)
+ *
+ * SETPOINT : High-rate (20-50 Hz) continuous drive/target stream — NEVER responds
+ * COMMAND  : Discrete state/action/write command — ALWAYS responds on unicast, silent on broadcast
+ * EVENT    : Asynchronous event/fault push — NEVER responds
+ * STATUS   : Periodic or on-change telemetry stream (raw payload, no result_code) — NEVER responds
+ * REQUEST  : Read/query request — ALWAYS responds on unicast, ignored on broadcast
+ * RESPONSE : Reply to REQUEST or unicast COMMAND (byte 0 = deos_result_t) — NEVER responds
  */
 typedef enum {
-    DEOS_CLASS_SAFETY   = 0x0,
+    DEOS_CLASS_SETPOINT = 0x0,
     DEOS_CLASS_COMMAND  = 0x1,
-    DEOS_CLASS_STATUS   = 0x2,
-    DEOS_CLASS_EVENT    = 0x3,
+    DEOS_CLASS_EVENT    = 0x2,
+    DEOS_CLASS_STATUS   = 0x3,
     DEOS_CLASS_REQUEST  = 0x4,
-    DEOS_CLASS_RESPONSE = 0x5,
-    DEOS_CLASS_CONFIG   = 0x6,
-    DEOS_CLASS_NETWORK  = 0x7
+    DEOS_CLASS_RESPONSE = 0x5
 } deos_message_class_t;
 
 /*
- * Service Registry
+ * Service Registry (v2.0 — Two-Tier Gap-Free Catalog)
+ *   0x00..0x03 : Platform / Horizontal Infrastructure Services
+ *   0x04..0x0A : Vehicle Domain Services
  */
 typedef enum {
-    DEOS_SERVICE_SYSTEM       = 0x00,
-    DEOS_SERVICE_TRACTION     = 0x01,
-    DEOS_SERVICE_STEERING     = 0x02,
-    DEOS_SERVICE_BRAKE        = 0x03,
-    DEOS_SERVICE_BMS          = 0x04,
-    DEOS_SERVICE_CALIBRATION  = 0x05,
-    DEOS_SERVICE_DIAGNOSTIC   = 0x06,
-    DEOS_SERVICE_SENSORS      = 0x07,
-    DEOS_SERVICE_LIGHTING     = 0x08,
-    DEOS_SERVICE_MOTION       = 0x09
+    /* Platform Services */
+    DEOS_SERVICE_SYSTEM      = 0x00,
+    DEOS_SERVICE_DIAGNOSTIC  = 0x01,
+    DEOS_SERVICE_CALIBRATION = 0x02,
+    DEOS_SERVICE_PARAMETERS  = 0x03,
+
+    /* Vehicle Domain Services */
+    DEOS_SERVICE_MOTION      = 0x04,
+    DEOS_SERVICE_TRACTION    = 0x05,
+    DEOS_SERVICE_STEERING    = 0x06,
+    DEOS_SERVICE_BRAKE       = 0x07,
+    DEOS_SERVICE_BMS         = 0x08,
+    DEOS_SERVICE_IMU         = 0x09,
+    DEOS_SERVICE_LIGHTING    = 0x0A
 } deos_service_id_t;
 
 /*
- * SYSTEM Commands
+ * SYSTEM Commands (Service 0x00 — Pattern A)
  */
 typedef enum {
-    DEOS_CMD_SYSTEM_GET_STATE     = 0x01,
-    DEOS_CMD_SYSTEM_SET_STATE     = 0x02,
-    DEOS_CMD_SYSTEM_GET_MODE      = 0x03,
-    DEOS_CMD_SYSTEM_SET_MODE      = 0x04,
-    DEOS_CMD_SYSTEM_RESET_NODE    = 0x05,
-    DEOS_CMD_SYSTEM_GET_NODE_INFO = 0x06,
-    DEOS_CMD_SYSTEM_HEARTBEAT          = 0x07,
-    DEOS_CMD_SYSTEM_PING               = 0x08,
-    DEOS_CMD_SYSTEM_PONG               = 0x09,
-    DEOS_CMD_SYSTEM_SUBSCRIBE          = 0x0A,
-    DEOS_CMD_SYSTEM_UNSUBSCRIBE        = 0x0B,
-    DEOS_CMD_SYSTEM_GET_SUBSCRIPTIONS  = 0x0C
+    DEOS_CMD_SYSTEM_STATE       = 0x01, /* REQUEST (0B) -> RESPONSE [res, state]; COMMAND [state] -> RESPONSE */
+    DEOS_CMD_SYSTEM_MODE        = 0x02, /* REQUEST (0B) -> RESPONSE [res, mode];  COMMAND [mode]  -> RESPONSE */
+    DEOS_CMD_SYSTEM_NODE_INFO   = 0x03, /* REQUEST (0B) -> RESPONSE (20B deos_node_info_payload) */
+    DEOS_CMD_SYSTEM_HEARTBEAT   = 0x04, /* STATUS (1B current_state) */
+    DEOS_CMD_SYSTEM_PING        = 0x05, /* REQUEST (4B ping_id) -> RESPONSE [res, 4B ping_id] */
+    DEOS_CMD_SYSTEM_SUBSCRIBE   = 0x06, /* REQUEST (6B) -> RESPONSE (5B) */
+    DEOS_CMD_SYSTEM_UNSUBSCRIBE = 0x07  /* REQUEST (2B) -> RESPONSE (1B) */
 } deos_system_command_t;
 
 /*
- * TRACTION Commands
+ * DIAGNOSTIC Commands (Service 0x01 — Pattern A; Fault IDs untouched)
  */
 typedef enum {
-    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_LINEAR_VEL = 0x02) */
-    DEOS_CMD_TRACTION_GET_STATUS       = 0x02,
-    /* 0x03 reserved */
-    /* 0x04 reserved (formerly SET_GEAR - unused) */
-    DEOS_CMD_TRACTION_SET_TORQUE_LIMIT = 0x05
-} deos_traction_command_t;
+    DEOS_CMD_DIAG_FAULTS       = 0x01, /* REQUEST (0B) -> RESPONSE stream (10B + 0x0000 EOF) */
+    DEOS_CMD_DIAG_CLEAR_FAULTS = 0x02, /* COMMAND (0B or 2B fault_id) -> RESPONSE (1B) */
+    DEOS_CMD_DIAG_NET_STATS    = 0x03, /* REQUEST (0B/0xFF or 1B trp) -> RESPONSE (30B) */
+    DEOS_CMD_DIAG_FAULT_EVENT  = 0x04  /* EVENT (10B unsolicited ERROR/CRITICAL fault push) */
+} deos_diagnostic_command_t;
 
 /*
- * TRACTION Parameters
+ * CALIBRATION Commands (Service 0x02)
  */
 typedef enum {
-    DEOS_PARAM_TRACTION_PID_KP               = 0x0001,
-    DEOS_PARAM_TRACTION_PID_KI               = 0x0002,
-    DEOS_PARAM_TRACTION_PID_KD               = 0x0003,
-
-    DEOS_PARAM_TRACTION_MAX_CURRENT          = 0x0010,
-    DEOS_PARAM_TRACTION_MAX_SPEED            = 0x0011,
-    DEOS_PARAM_TRACTION_ACCEL_LIMIT          = 0x0012,
-    DEOS_PARAM_TRACTION_CMD_TIMEOUT_MS       = 0x0013,
-    DEOS_PARAM_TRACTION_POLE_PAIRS           = 0x0014,
-    DEOS_PARAM_TRACTION_GEAR_RATIO           = 0x0015,
-
-    DEOS_PARAM_TRACTION_WHEEL_CIRCUM_MM      = 0x0020,
-    DEOS_PARAM_TRACTION_REGEN_CUTOFF_SPD     = 0x0022
-} deos_traction_parameter_t;
-
-/*
- * STEERING Commands
- */
-typedef enum {
-    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_STEERING_ANGLE = 0x04) */
-    DEOS_CMD_STEERING_GET_STATUS       = 0x02,
-    /* 0x03 reserved */
-    DEOS_CMD_STEERING_SET_MODE         = 0x04
-} deos_steering_command_t;
-
-/*
- * STEERING Parameters
- */
-typedef enum {
-    DEOS_PARAM_STEERING_PID_KP               = 0x0001,
-    DEOS_PARAM_STEERING_PID_KI               = 0x0002,
-    DEOS_PARAM_STEERING_PID_KD               = 0x0003,
-    DEOS_PARAM_STEERING_PID_I_MAX            = 0x0004,
-    DEOS_PARAM_STEERING_FEEDFORWARD_K        = 0x0005,
-    DEOS_PARAM_STEERING_DEADBAND             = 0x0006,
-
-    DEOS_PARAM_STEERING_ZERO_OFFSET          = 0x0010,
-    DEOS_PARAM_STEERING_MIN_ANGLE            = 0x0011,
-    DEOS_PARAM_STEERING_MAX_ANGLE            = 0x0012,
-    DEOS_PARAM_STEERING_CURRENT_LIMIT        = 0x0013,
-    DEOS_PARAM_STEERING_MAX_ANGULAR_VEL      = 0x0014,
-    DEOS_PARAM_STEERING_MAX_ANGULAR_ACC      = 0x0015,
-    DEOS_PARAM_STEERING_SOFT_STOP_MARGIN     = 0x0016,
-    DEOS_PARAM_STEERING_MAX_TRACK_ERR        = 0x0017,
-    DEOS_PARAM_STEERING_TRACK_TIMEOUT_MS     = 0x0018,
-
-    DEOS_PARAM_STEERING_ENCODER_CPR          = 0x0020, /* uint32_t: motor encoder quadrature CPR */
-    DEOS_PARAM_STEERING_GEARBOX_RATIO        = 0x0021, /* float32 : motor shaft -> steering shaft ratio */
-    DEOS_PARAM_STEERING_RATIO_WEIGHT         = 0x0022  /* float32 : tyre_deg = w * steering_wheel_deg */
-} deos_steering_parameter_t;
-
-/*
- * BRAKE Commands
- */
-typedef enum {
-    /* 0x01 reserved (moved to DEOS_SERVICE_MOTION / DEOS_CMD_MOTION_SET_BRAKE = 0x05) */
-    DEOS_CMD_BRAKE_GET_STATUS   = 0x02,
-    /* 0x03 reserved */
-    DEOS_CMD_BRAKE_SET_MODE     = 0x04,
-    DEOS_CMD_BRAKE_SET_PARK     = 0x05,
-    DEOS_CMD_BRAKE_SET_PREFILL  = 0x06
-} deos_brake_command_t;
-
-/*
- * BRAKE Parameters
- */
-typedef enum {
-    DEOS_PARAM_BRAKE_PID_KP                  = 0x0001,
-    DEOS_PARAM_BRAKE_PID_KI                  = 0x0002,
-    DEOS_PARAM_BRAKE_PID_KD                  = 0x0003,
-
-    DEOS_PARAM_BRAKE_MIN_POSITION            = 0x0010,
-    DEOS_PARAM_BRAKE_MAX_POSITION            = 0x0011,
-    DEOS_PARAM_BRAKE_CURRENT_LIMIT           = 0x0012,
-    DEOS_PARAM_BRAKE_SLEW_RATE_LIMIT         = 0x0013,
-    DEOS_PARAM_BRAKE_CMD_TIMEOUT_MS          = 0x0014,
-    DEOS_PARAM_BRAKE_KISS_POINT_OFFSET       = 0x0015,
-    DEOS_PARAM_BRAKE_MAX_FORCE_LIMIT         = 0x0016
-} deos_brake_parameter_t;
-
-/*
- * BMS Commands
- */
-typedef enum {
-    DEOS_CMD_BMS_GET_STATUS          = 0x01,
-    DEOS_CMD_BMS_STATUS              = 0x02,
-    DEOS_CMD_BMS_GET_CELL_VOLTAGES   = 0x03,
-    DEOS_CMD_BMS_CELL_VOLTAGE        = 0x04,
-    DEOS_CMD_BMS_GET_TEMPERATURES    = 0x05,
-    DEOS_CMD_BMS_TEMPERATURE         = 0x06,
-    DEOS_CMD_BMS_GET_BALANCING       = 0x07,
-    DEOS_CMD_BMS_BALANCING           = 0x08
-} deos_bms_command_t;
-
-/*
- * CALIBRATION Commands
- */
-typedef enum {
-    DEOS_CMD_CAL_START        = 0x01,
-    DEOS_CMD_CAL_ABORT        = 0x02,
-    DEOS_CMD_CAL_GET_STATUS   = 0x03,
-    DEOS_CMD_CAL_SAVE_RESULT  = 0x04,
-    DEOS_CMD_CAL_CLEAR_RESULT = 0x05
+    DEOS_CMD_CAL_STATUS       = 0x01, /* REQUEST/STATUS (8B deos_calibration_status_payload) */
+    DEOS_CMD_CAL_START        = 0x02, /* COMMAND (8B deos_calibration_start_payload) -> RESPONSE */
+    DEOS_CMD_CAL_ABORT        = 0x03, /* COMMAND (0B) -> RESPONSE */
+    DEOS_CMD_CAL_SAVE_RESULT  = 0x04, /* COMMAND (1B routine_id) -> RESPONSE */
+    DEOS_CMD_CAL_CLEAR_RESULT = 0x05  /* COMMAND (1B routine_id) -> RESPONSE */
 } deos_calibration_command_t;
 
 /*
@@ -270,7 +178,7 @@ typedef enum {
  *   0x10 - 0x1F : Traction routines
  *   0x20 - 0x2F : Steering routines
  *   0x30 - 0x3F : Brake routines
- *   0x40 - 0x4F : Sensors / IMU routines
+ *   0x40 - 0x4F : IMU routines
  */
 typedef enum {
     DEOS_CAL_ROUTINE_ALL_AUTO               = 0x00,
@@ -288,7 +196,7 @@ typedef enum {
     DEOS_CAL_ROUTINE_BRAKE_KISS_POINT       = 0x31,
     DEOS_CAL_ROUTINE_BRAKE_FULL             = 0x32,
 
-    /* Sensors / IMU (0x40 - 0x4F) */
+    /* IMU (0x40 - 0x4F) */
     DEOS_CAL_ROUTINE_IMU_STATIC_BIAS        = 0x40,
     DEOS_CAL_ROUTINE_IMU_MAG_HARD_IRON      = 0x41
 } deos_cal_routine_id_t;
@@ -307,76 +215,161 @@ typedef enum {
 } deos_cal_state_t;
 
 /*
- * DIAGNOSTIC Commands
+ * PARAMETERS Commands (Service 0x03 — Dedicated Remote Settings Service)
  */
 typedef enum {
-    DEOS_CMD_DIAG_GET_HEALTH    = 0x01,
-    DEOS_CMD_DIAG_GET_FAULTS    = 0x02,
-    DEOS_CMD_DIAG_CLEAR_FAULTS  = 0x03,
-    DEOS_CMD_DIAG_GET_NET_STATS = 0x04,
-    DEOS_CMD_DIAG_FAULT_EVENT   = 0x05  /* Unsolicited ERROR/CRITICAL fault notification (DEOS_CLASS_EVENT) */
-} deos_diagnostic_command_t;
+    DEOS_CMD_PARAM_READ             = 0x01, /* REQUEST (2B param_id) -> RESPONSE [res, param_id, val...] */
+    DEOS_CMD_PARAM_WRITE            = 0x02, /* COMMAND (2+NB param_id, val) -> RESPONSE [res] (RAM) */
+    DEOS_CMD_PARAM_SAVE             = 0x03, /* COMMAND (0B) -> RESPONSE [res] (RAM -> NVS) */
+    DEOS_CMD_PARAM_RESTORE_DEFAULTS = 0x04  /* COMMAND (0B) -> RESPONSE [res] (Erase NVS + defaults) */
+} deos_parameter_command_t;
 
 /*
- * SENSORS Commands
+ * TRACTION Parameters (Node-scoped uint16_t IDs for DEOS_SERVICE_PARAMETERS)
  */
 typedef enum {
-    DEOS_CMD_SENSOR_IMU_DATA   = 0x01
-} deos_sensors_command_t;
+    DEOS_PARAM_TRACTION_PID_KP          = 0x0001,
+    DEOS_PARAM_TRACTION_PID_KI          = 0x0002,
+    DEOS_PARAM_TRACTION_PID_KD          = 0x0003,
+    DEOS_PARAM_TRACTION_MAX_CURRENT     = 0x0010,
+    DEOS_PARAM_TRACTION_MAX_SPEED       = 0x0011,
+    DEOS_PARAM_TRACTION_ACCEL_LIMIT     = 0x0012,
+    DEOS_PARAM_TRACTION_CMD_TIMEOUT_MS  = 0x0013,
+    DEOS_PARAM_TRACTION_POLE_PAIRS      = 0x0014,
+    DEOS_PARAM_TRACTION_GEAR_RATIO      = 0x0015,
+    DEOS_PARAM_TRACTION_WHEEL_CIRCUM_MM = 0x0020,
+    DEOS_PARAM_TRACTION_REGEN_CUTOFF_SPD = 0x0022
+} deos_traction_parameter_t;
 
 /*
- * LIGHTING Commands
+ * STEERING Parameters (Node-scoped uint16_t IDs for DEOS_SERVICE_PARAMETERS)
  */
 typedef enum {
-    DEOS_CMD_LIGHTING_TURN_ON    = 0x01, /* Far Ac */
-    DEOS_CMD_LIGHTING_TURN_OFF   = 0x02, /* Far Kapat */
-    DEOS_CMD_LIGHTING_GET_STATUS = 0x03, /* Durum Sorgula (REQUEST) */
-    DEOS_CMD_LIGHTING_STATUS     = 0x04  /* Durum Telemetrisi (STATUS/RESPONSE) */
+    DEOS_PARAM_STEERING_PID_KP           = 0x0001,
+    DEOS_PARAM_STEERING_PID_KI           = 0x0002,
+    DEOS_PARAM_STEERING_PID_KD           = 0x0003,
+    DEOS_PARAM_STEERING_PID_I_MAX        = 0x0004,
+    DEOS_PARAM_STEERING_FEEDFORWARD_K    = 0x0005,
+    DEOS_PARAM_STEERING_DEADBAND         = 0x0006,
+    DEOS_PARAM_STEERING_ZERO_OFFSET      = 0x0010,
+    DEOS_PARAM_STEERING_MIN_ANGLE        = 0x0011,
+    DEOS_PARAM_STEERING_MAX_ANGLE        = 0x0012,
+    DEOS_PARAM_STEERING_CURRENT_LIMIT    = 0x0013,
+    DEOS_PARAM_STEERING_MAX_ANGULAR_VEL  = 0x0014,
+    DEOS_PARAM_STEERING_MAX_ANGULAR_ACC  = 0x0015,
+    DEOS_PARAM_STEERING_SOFT_STOP_MARGIN = 0x0016,
+    DEOS_PARAM_STEERING_MAX_TRACK_ERR    = 0x0017,
+    DEOS_PARAM_STEERING_TRACK_TIMEOUT_MS = 0x0018,
+    DEOS_PARAM_STEERING_ENCODER_CPR      = 0x0020, /* uint32_t */
+    DEOS_PARAM_STEERING_GEARBOX_RATIO    = 0x0021, /* float32 */
+    DEOS_PARAM_STEERING_RATIO_WEIGHT     = 0x0022  /* float32 */
+} deos_steering_parameter_t;
+
+/*
+ * BRAKE Parameters (Node-scoped uint16_t IDs for DEOS_SERVICE_PARAMETERS)
+ */
+typedef enum {
+    DEOS_PARAM_BRAKE_PID_KP            = 0x0001,
+    DEOS_PARAM_BRAKE_PID_KI            = 0x0002,
+    DEOS_PARAM_BRAKE_PID_KD            = 0x0003,
+    DEOS_PARAM_BRAKE_MIN_POSITION      = 0x0010,
+    DEOS_PARAM_BRAKE_MAX_POSITION      = 0x0011,
+    DEOS_PARAM_BRAKE_CURRENT_LIMIT     = 0x0012,
+    DEOS_PARAM_BRAKE_SLEW_RATE_LIMIT   = 0x0013,
+    DEOS_PARAM_BRAKE_CMD_TIMEOUT_MS    = 0x0014,
+    DEOS_PARAM_BRAKE_KISS_POINT_OFFSET = 0x0015,
+    DEOS_PARAM_BRAKE_MAX_FORCE_LIMIT   = 0x0016
+} deos_brake_parameter_t;
+
+/*
+ * MOTION Commands (Service 0x04 — DEOS_CLASS_SETPOINT, fire-and-forget)
+ */
+typedef enum {
+    DEOS_CMD_MOTION_CMD_VEL        = 0x01, /* 4B: linear_x (0.001 m/s) + angular_z (0.001 rad/s) */
+    DEOS_CMD_MOTION_LINEAR_VEL     = 0x02, /* 4B: linear_x (0.001 m/s) + target_accel (0.01 m/s^2) */
+    DEOS_CMD_MOTION_ANGULAR_VEL    = 0x03, /* 2B: angular_z (0.001 rad/s) */
+    DEOS_CMD_MOTION_STEERING_ANGLE = 0x04, /* 4B: target_angle (0.01 deg) + max_rate (0.01 deg/s) */
+    DEOS_CMD_MOTION_BRAKE          = 0x05  /* 4B: target_brake_demand (0.01 %) + target_decel (0.01 m/s^2) */
+} deos_motion_command_t;
+
+/*
+ * TRACTION Commands & Status Flags (Service 0x05)
+ */
+typedef enum {
+    DEOS_CMD_TRACTION_STATUS           = 0x01, /* REQUEST/STATUS (10B) */
+    DEOS_CMD_TRACTION_SET_TORQUE_LIMIT = 0x02  /* COMMAND (2B) -> RESPONSE */
+} deos_traction_command_t;
+
+#define DEOS_TRACTION_FLAG_WHEEL_SLIP     (1U << 0)
+#define DEOS_TRACTION_FLAG_REGEN_ACTIVE   (1U << 1)
+#define DEOS_TRACTION_FLAG_TORQUE_LIMITED (1U << 2)
+
+/*
+ * STEERING Commands & Status Flags (Service 0x06)
+ */
+typedef enum {
+    DEOS_CMD_STEERING_STATUS = 0x01 /* REQUEST/STATUS (9B) */
+} deos_steering_command_t;
+
+#define DEOS_STEERING_FLAG_TRACKING    (1U << 0)
+#define DEOS_STEERING_FLAG_HOMED       (1U << 1)
+#define DEOS_STEERING_FLAG_HALL_ACTIVE (1U << 2)
+#define DEOS_STEERING_FLAG_CONFIGURED  (1U << 3)
+
+/*
+ * BRAKE Commands & Status Flags (Service 0x07)
+ */
+typedef enum {
+    DEOS_CMD_BRAKE_STATUS   = 0x01, /* REQUEST/STATUS (9B) */
+    DEOS_CMD_BRAKE_SET_PARK = 0x02  /* COMMAND (1B) -> RESPONSE */
+} deos_brake_command_t;
+
+#define DEOS_BRAKE_FLAG_ACTIVE       (1U << 0)
+#define DEOS_BRAKE_FLAG_PARK_ENGAGED (1U << 1)
+
+/*
+ * BMS Commands (Service 0x08 — Pattern A, Batched)
+ */
+typedef enum {
+    DEOS_CMD_BMS_STATUS        = 0x01, /* REQUEST/STATUS (16B) */
+    DEOS_CMD_BMS_CELL_VOLTAGES = 0x02, /* REQUEST/STATUS (batched: start_idx, count, uint16 mV[]) */
+    DEOS_CMD_BMS_TEMPERATURES  = 0x03, /* REQUEST/STATUS (batched: start_idx, count, int16 0.1C[]) */
+    DEOS_CMD_BMS_BALANCING     = 0x04  /* REQUEST/STATUS (5B: cell_count, uint32 mask) */
+} deos_bms_command_t;
+
+/*
+ * IMU Commands (Service 0x09 — Pattern A, Independent Axis Queries)
+ */
+typedef enum {
+    DEOS_CMD_IMU_ALL_DATA = 0x01, /* REQUEST/STATUS (18B: accel + gyro + mag) */
+    DEOS_CMD_IMU_ACCEL    = 0x02, /* REQUEST/STATUS (6B: ax, ay, az @ 0.01 m/s^2) */
+    DEOS_CMD_IMU_GYRO     = 0x03, /* REQUEST/STATUS (6B: gx, gy, gz @ 0.01 deg/s) */
+    DEOS_CMD_IMU_MAG      = 0x04  /* REQUEST/STATUS (6B: mx, my, mz @ 0.1 uT) */
+} deos_imu_command_t;
+
+/*
+ * LIGHTING Commands & IDs (Service 0x0A)
+ */
+typedef enum {
+    DEOS_CMD_LIGHTING_STATUS    = 0x01, /* REQUEST/STATUS (6B) */
+    DEOS_CMD_LIGHTING_SET_LIGHT = 0x02  /* COMMAND (2B: light_id, state) -> RESPONSE [res, 6B status] */
 } deos_lighting_command_t;
 
-/*
- * LIGHTING Far ID Registry
- */
 typedef enum {
     DEOS_LIGHT_HEADLIGHT  = 0x01, /* On Farlar */
     DEOS_LIGHT_BRAKE      = 0x02, /* Fren Lambasi */
     DEOS_LIGHT_TURN_LEFT  = 0x03, /* Sol Sinyal */
     DEOS_LIGHT_TURN_RIGHT = 0x04, /* Sag Sinyal */
+    DEOS_LIGHT_HAZARD     = 0x05, /* Dortlu Flasor */
     DEOS_LIGHT_ALL        = 0xFF  /* Tum Isiklar */
 } deos_light_id_t;
 
-/*
- * MOTION Commands (Service 0x09)
- * Unified vehicle-level kinematic and single-axis motion setpoints.
- */
-typedef enum {
-    DEOS_CMD_MOTION_CMD_VEL            = 0x01, /* Unified raw /cmd_vel: linear_x (0.001 m/s) + angular_z (0.001 rad/s) */
-    DEOS_CMD_MOTION_SET_LINEAR_VEL     = 0x02, /* Speed-only setpoint: linear_x (0.001 m/s) + target_accel (0.01 m/s^2) */
-    DEOS_CMD_MOTION_SET_ANGULAR_VEL    = 0x03, /* Yaw-rate-only setpoint: angular_z (0.001 rad/s) */
-    DEOS_CMD_MOTION_SET_STEERING_ANGLE = 0x04, /* Direct wheel-angle setpoint: target_angle (0.01 deg) + max_rate (0.01 deg/s) */
-    DEOS_CMD_MOTION_SET_BRAKE          = 0x05  /* Braking setpoint: target_brake_demand (0.01 %) + target_decel (0.01 m/s^2) */
-} deos_motion_command_t;
-
-/*
- * LIGHTING Durum Kodlari
- */
 typedef enum {
     DEOS_LIGHT_STATE_OFF      = 0x00, /* Kapali */
     DEOS_LIGHT_STATE_ON       = 0x01, /* Acik (Surekli yanan) */
     DEOS_LIGHT_STATE_BLINKING = 0x02, /* Yanip sonuyor (Flasor) */
     DEOS_LIGHT_STATE_FAULT    = 0x03  /* Ariza (Acik/kisa devre) */
 } deos_light_state_t;
-
-/*
- * Parameter Commands
- */
-typedef enum {
-    DEOS_CMD_GET_PARAMETER      = 0xE0,
-    DEOS_CMD_SET_PARAMETER      = 0xE1,
-    DEOS_CMD_SAVE_PARAMETERS    = 0xE2,
-    DEOS_CMD_RESTORE_DEFAULTS   = 0xE3,
-    DEOS_CMD_GET_PARAMETER_INFO = 0xE4
-} deos_parameter_command_t;
 
 /*
  * State Registry
@@ -393,14 +386,13 @@ typedef enum {
 } deos_state_t;
 
 /*
- * Mode Registry
+ * Mode Registry (Compacted v2.0 — MANUAL is boot default 0x00)
  */
 typedef enum {
-    DEOS_MODE_NORMAL     = 0x00,
-    DEOS_MODE_MANUAL     = 0x01,
-    DEOS_MODE_AUTONOMOUS = 0x02,
-    DEOS_MODE_SERVICE    = 0x03,
-    DEOS_MODE_TEST       = 0x04,
+    DEOS_MODE_MANUAL     = 0x00,
+    DEOS_MODE_AUTONOMOUS = 0x01,
+    DEOS_MODE_SERVICE    = 0x02,
+    DEOS_MODE_TEST       = 0x03,
     DEOS_MODE_UNKNOWN    = 0xFF
 } deos_mode_t;
 
@@ -419,7 +411,7 @@ typedef enum {
 } deos_result_t;
 
 /*
- * Global Fault ID Registry (Single Source of Truth, Wire-level ICD)
+ * Global Fault ID Registry (Single Source of Truth, Wire-level ICD — UNTOUCHED)
  *
  * Domain-partitioned 16-bit global fault space (zero collisions across nodes):
  *   0x0000          : End-of-list sentinel
@@ -522,7 +514,7 @@ typedef enum {
     DEOS_FAULT_REMOTE_ECU_FAULT_ESCALATION = 0x00B8, /* Uzak bir ECU FAULT bildirdigi icin sistem FAULT'a cekildi */
     DEOS_FAULT_REMOTE_ESTOP_ESCALATION    = 0x00B9, /* Uzak E-STOP sahibi ECU SAFE bildirdigi icin sistem SAFE'e cekildi */
     DEOS_FAULT_ECU_SUBSCRIBE_REJECTED     = 0x00BA, /* Kritik ECU HEARTBEAT abonelik istegini reddetti */
-    DEOS_FAULT_MODE_CHANGE_REJECTED       = 0x00BB, /* SET_MODE istegi gecersiz durum, yetki veya parametre nedeniyle reddedildi */
+    DEOS_FAULT_MODE_CHANGE_REJECTED       = 0x00BB, /* MODE degisim istegi gecersiz durum, yetki veya parametre nedeniyle reddedildi */
 
     /* --- Traction Hatalari (0x0100 - 0x01FF) --- */
     DEOS_FAULT_TRACTION_CMD_TIMEOUT       = 0x0100, /* ACTIVE modda tahrik hiz/tork komutu zaman asimi */
@@ -531,7 +523,7 @@ typedef enum {
     DEOS_FAULT_TRACTION_MOTOR_OVERTEMP    = 0x0103, /* Tahrik motoru asiri sicaklik */
     DEOS_FAULT_TRACTION_INVERTER_OVERTEMP = 0x0104, /* Inverter / surucu asiri sicaklik */
     DEOS_FAULT_TRACTION_SPEED_SENSOR_FAULT = 0x0105, /* Tekerlek/motor hiz sensoru arizasi */
-    DEOS_FAULT_TRACTION_GEAR_MISMATCH     = 0x0106, /* Istenen vites ile fiziksel hareket durumu uyumsuz */
+    DEOS_FAULT_TRACTION_GEAR_MISMATCH     = 0x0106, /* Rezerve / vites uyumsuzlugu */
 
     /* --- Steering Hatalari (0x0200 - 0x02FF) --- */
     DEOS_FAULT_STEERING_ENCODER_NOT_READY = 0x0200, /* Direksiyon enkoderi (QDEC) baslatilamadi veya hazir degil */

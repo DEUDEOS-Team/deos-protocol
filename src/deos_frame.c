@@ -74,9 +74,8 @@ const char *deos_node_name(uint8_t node_id)
 {
     switch (node_id) {
         case DEOS_NODE_INVALID:          return "INVALID";
-        case DEOS_NODE_TEXTUAL:          return "TEXTUAL";
-        case DEOS_NODE_GROUND_CONTROL:   return "GROUND_CONTROL";
         case DEOS_NODE_MAIN_STM32:       return "MAIN_STM32";
+        case DEOS_NODE_GROUND_CONTROL:   return "GROUND_CONTROL";
         case DEOS_NODE_ROS_BRIDGE:       return "ROS_BRIDGE";
         case DEOS_NODE_TRACTION:         return "TRACTION";
         case DEOS_NODE_STEERING:         return "STEERING";
@@ -109,15 +108,16 @@ const char *deos_service_name(uint8_t service)
 {
     switch (service) {
         case DEOS_SERVICE_SYSTEM:      return "SYSTEM";
+        case DEOS_SERVICE_DIAGNOSTIC:  return "DIAGNOSTIC";
+        case DEOS_SERVICE_CALIBRATION: return "CALIBRATION";
+        case DEOS_SERVICE_PARAMETERS:  return "PARAMETERS";
+        case DEOS_SERVICE_MOTION:      return "MOTION";
         case DEOS_SERVICE_TRACTION:    return "TRACTION";
         case DEOS_SERVICE_STEERING:    return "STEERING";
         case DEOS_SERVICE_BRAKE:       return "BRAKE";
         case DEOS_SERVICE_BMS:         return "BMS";
-        case DEOS_SERVICE_CALIBRATION: return "CALIBRATION";
-        case DEOS_SERVICE_DIAGNOSTIC:  return "DIAGNOSTIC";
-        case DEOS_SERVICE_SENSORS:     return "SENSORS";
+        case DEOS_SERVICE_IMU:         return "IMU";
         case DEOS_SERVICE_LIGHTING:    return "LIGHTING";
-        case DEOS_SERVICE_MOTION:      return "MOTION";
         default:                       return "UNKNOWN_SVC";
     }
 }
@@ -125,14 +125,12 @@ const char *deos_service_name(uint8_t service)
 const char *deos_class_name(uint8_t msg_class)
 {
     switch (msg_class) {
-        case DEOS_CLASS_SAFETY:   return "SAFETY";
+        case DEOS_CLASS_SETPOINT: return "SETPOINT";
         case DEOS_CLASS_COMMAND:  return "COMMAND";
-        case DEOS_CLASS_STATUS:   return "STATUS";
         case DEOS_CLASS_EVENT:    return "EVENT";
+        case DEOS_CLASS_STATUS:   return "STATUS";
         case DEOS_CLASS_REQUEST:  return "REQUEST";
         case DEOS_CLASS_RESPONSE: return "RESPONSE";
-        case DEOS_CLASS_CONFIG:   return "CONFIG";
-        case DEOS_CLASS_NETWORK:  return "NETWORK";
         default:                  return "UNKNOWN_CLS";
     }
 }
@@ -142,99 +140,96 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
     switch (service) {
         case DEOS_SERVICE_SYSTEM:
             switch (cmd) {
-                case DEOS_CMD_SYSTEM_GET_STATE:         return "GET_STATE";
-                case DEOS_CMD_SYSTEM_SET_STATE:         return "SET_STATE";
-                case DEOS_CMD_SYSTEM_GET_MODE:          return "GET_MODE";
-                case DEOS_CMD_SYSTEM_SET_MODE:          return "SET_MODE";
-                case DEOS_CMD_SYSTEM_RESET_NODE:        return "RESET_NODE";
-                case DEOS_CMD_SYSTEM_GET_NODE_INFO:     return "GET_NODE_INFO";
-                case DEOS_CMD_SYSTEM_HEARTBEAT:         return "HEARTBEAT";
-                case DEOS_CMD_SYSTEM_PING:              return "PING";
-                case DEOS_CMD_SYSTEM_PONG:              return "PONG";
-                case DEOS_CMD_SYSTEM_SUBSCRIBE:         return "SUBSCRIBE";
-                case DEOS_CMD_SYSTEM_UNSUBSCRIBE:       return "UNSUBSCRIBE";
-                case DEOS_CMD_SYSTEM_GET_SUBSCRIPTIONS: return "GET_SUBSCRIPTIONS";
+                case DEOS_CMD_SYSTEM_STATE:       return "STATE";
+                case DEOS_CMD_SYSTEM_MODE:        return "MODE";
+                case DEOS_CMD_SYSTEM_NODE_INFO:   return "NODE_INFO";
+                case DEOS_CMD_SYSTEM_HEARTBEAT:   return "HEARTBEAT";
+                case DEOS_CMD_SYSTEM_PING:        return "PING";
+                case DEOS_CMD_SYSTEM_SUBSCRIBE:   return "SUBSCRIBE";
+                case DEOS_CMD_SYSTEM_UNSUBSCRIBE: return "UNSUBSCRIBE";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_DIAGNOSTIC:
+            switch (cmd) {
+                case DEOS_CMD_DIAG_FAULTS:       return "FAULTS";
+                case DEOS_CMD_DIAG_CLEAR_FAULTS: return "CLEAR_FAULTS";
+                case DEOS_CMD_DIAG_NET_STATS:    return "NET_STATS";
+                case DEOS_CMD_DIAG_FAULT_EVENT:  return "FAULT_EVENT";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_CALIBRATION:
+            switch (cmd) {
+                case DEOS_CMD_CAL_STATUS:       return "STATUS";
+                case DEOS_CMD_CAL_START:        return "START";
+                case DEOS_CMD_CAL_ABORT:        return "ABORT";
+                case DEOS_CMD_CAL_SAVE_RESULT:  return "SAVE_RESULT";
+                case DEOS_CMD_CAL_CLEAR_RESULT: return "CLEAR_RESULT";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_PARAMETERS:
+            switch (cmd) {
+                case DEOS_CMD_PARAM_READ:             return "READ";
+                case DEOS_CMD_PARAM_WRITE:            return "WRITE";
+                case DEOS_CMD_PARAM_SAVE:             return "SAVE";
+                case DEOS_CMD_PARAM_RESTORE_DEFAULTS: return "RESTORE_DEFAULTS";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_MOTION:
+            switch (cmd) {
+                case DEOS_CMD_MOTION_CMD_VEL:        return "CMD_VEL";
+                case DEOS_CMD_MOTION_LINEAR_VEL:     return "LINEAR_VEL";
+                case DEOS_CMD_MOTION_ANGULAR_VEL:    return "ANGULAR_VEL";
+                case DEOS_CMD_MOTION_STEERING_ANGLE: return "STEERING_ANGLE";
+                case DEOS_CMD_MOTION_BRAKE:          return "BRAKE";
                 default: break;
             }
             break;
         case DEOS_SERVICE_TRACTION:
             switch (cmd) {
-                case DEOS_CMD_TRACTION_GET_STATUS:       return "GET_STATUS";
+                case DEOS_CMD_TRACTION_STATUS:           return "STATUS";
                 case DEOS_CMD_TRACTION_SET_TORQUE_LIMIT: return "SET_TORQUE_LIMIT";
                 default: break;
             }
             break;
         case DEOS_SERVICE_STEERING:
             switch (cmd) {
-                case DEOS_CMD_STEERING_GET_STATUS:       return "GET_STATUS";
-                case DEOS_CMD_STEERING_SET_MODE:         return "SET_MODE";
+                case DEOS_CMD_STEERING_STATUS: return "STATUS";
                 default: break;
             }
             break;
         case DEOS_SERVICE_BRAKE:
             switch (cmd) {
-                case DEOS_CMD_BRAKE_GET_STATUS:  return "GET_STATUS";
-                case DEOS_CMD_BRAKE_SET_MODE:    return "SET_MODE";
-                case DEOS_CMD_BRAKE_SET_PARK:    return "SET_PARK";
-                case DEOS_CMD_BRAKE_SET_PREFILL: return "SET_PREFILL";
-                default: break;
-            }
-            break;
-        case DEOS_SERVICE_MOTION:
-            switch (cmd) {
-                case DEOS_CMD_MOTION_CMD_VEL:            return "CMD_VEL";
-                case DEOS_CMD_MOTION_SET_LINEAR_VEL:     return "SET_LINEAR_VEL";
-                case DEOS_CMD_MOTION_SET_ANGULAR_VEL:    return "SET_ANGULAR_VEL";
-                case DEOS_CMD_MOTION_SET_STEERING_ANGLE: return "SET_STEERING_ANGLE";
-                case DEOS_CMD_MOTION_SET_BRAKE:          return "SET_BRAKE";
+                case DEOS_CMD_BRAKE_STATUS:   return "STATUS";
+                case DEOS_CMD_BRAKE_SET_PARK: return "SET_PARK";
                 default: break;
             }
             break;
         case DEOS_SERVICE_BMS:
             switch (cmd) {
-                case DEOS_CMD_BMS_GET_STATUS:        return "GET_STATUS";
-                case DEOS_CMD_BMS_STATUS:            return "STATUS";
-                case DEOS_CMD_BMS_GET_CELL_VOLTAGES: return "GET_CELL_VOLTAGES";
-                case DEOS_CMD_BMS_CELL_VOLTAGE:      return "CELL_VOLTAGE";
-                case DEOS_CMD_BMS_GET_TEMPERATURES:  return "GET_TEMPERATURES";
-                case DEOS_CMD_BMS_TEMPERATURE:       return "TEMPERATURE";
-                case DEOS_CMD_BMS_GET_BALANCING:     return "GET_BALANCING";
-                case DEOS_CMD_BMS_BALANCING:         return "BALANCING";
+                case DEOS_CMD_BMS_STATUS:        return "STATUS";
+                case DEOS_CMD_BMS_CELL_VOLTAGES: return "CELL_VOLTAGES";
+                case DEOS_CMD_BMS_TEMPERATURES:  return "TEMPERATURES";
+                case DEOS_CMD_BMS_BALANCING:     return "BALANCING";
+                default: break;
+            }
+            break;
+        case DEOS_SERVICE_IMU:
+            switch (cmd) {
+                case DEOS_CMD_IMU_ALL_DATA: return "ALL_DATA";
+                case DEOS_CMD_IMU_ACCEL:    return "ACCEL";
+                case DEOS_CMD_IMU_GYRO:     return "GYRO";
+                case DEOS_CMD_IMU_MAG:      return "MAG";
                 default: break;
             }
             break;
         case DEOS_SERVICE_LIGHTING:
             switch (cmd) {
-                case DEOS_CMD_LIGHTING_TURN_ON:    return "TURN_ON";
-                case DEOS_CMD_LIGHTING_TURN_OFF:   return "TURN_OFF";
-                case DEOS_CMD_LIGHTING_GET_STATUS: return "GET_STATUS";
-                case DEOS_CMD_LIGHTING_STATUS:     return "STATUS";
-                default: break;
-            }
-            break;
-        case DEOS_SERVICE_DIAGNOSTIC:
-            switch (cmd) {
-                case DEOS_CMD_DIAG_GET_HEALTH:    return "GET_HEALTH";
-                case DEOS_CMD_DIAG_GET_FAULTS:    return "GET_FAULTS";
-                case DEOS_CMD_DIAG_CLEAR_FAULTS:  return "CLEAR_FAULTS";
-                case DEOS_CMD_DIAG_GET_NET_STATS: return "GET_NET_STATS";
-                case DEOS_CMD_DIAG_FAULT_EVENT:   return "FAULT_EVENT";
-                default: break;
-            }
-            break;
-        case DEOS_SERVICE_CALIBRATION:
-            switch (cmd) {
-                case DEOS_CMD_CAL_START:        return "CAL_START";
-                case DEOS_CMD_CAL_ABORT:        return "CAL_ABORT";
-                case DEOS_CMD_CAL_GET_STATUS:   return "CAL_GET_STATUS";
-                case DEOS_CMD_CAL_SAVE_RESULT:  return "CAL_SAVE_RESULT";
-                case DEOS_CMD_CAL_CLEAR_RESULT: return "CAL_CLEAR_RESULT";
-                default: break;
-            }
-            break;
-        case DEOS_SERVICE_SENSORS:
-            switch (cmd) {
-                case DEOS_CMD_SENSOR_IMU_DATA: return "IMU_DATA";
+                case DEOS_CMD_LIGHTING_STATUS:    return "STATUS";
+                case DEOS_CMD_LIGHTING_SET_LIGHT: return "SET_LIGHT";
                 default: break;
             }
             break;
@@ -429,4 +424,3 @@ const char *deos_cal_state_name(uint8_t cal_state)
         default:                               return "UNKNOWN_CAL_STATE";
     }
 }
-

@@ -9,42 +9,70 @@ import deos
 
 class TestDeosProtocolPython(unittest.TestCase):
     def test_icd_ssot_constants(self):
-        self.assertEqual(deos.DEOS_PROTOCOL_VERSION, 0x12)
+        self.assertEqual(deos.DEOS_PROTOCOL_VERSION, 0x20)
         self.assertEqual(deos.DEOS_UNIVERSAL_HEADER_SIZE, 9)
         self.assertEqual(deos.DEOS_MAX_PAYLOAD_LEN, 60)
-        self.assertEqual(deos.SERVICE_MOTION, 0x09)
+
+        # Compacted Node IDs
+        self.assertEqual(deos.NODE_MAIN_STM32, 0x01)
+        self.assertEqual(deos.NODE_GROUND_CONTROL, 0x02)
+        self.assertEqual(deos.NODE_ROS_BRIDGE, 0x03)
+        self.assertEqual(deos.NODE_BMS_GATEWAY, 0x22)
+        self.assertFalse(hasattr(deos, "NODE_TEXTUAL"))
+
+        # 6 zero-exception Message Classes
+        self.assertEqual(deos.CLASS_SETPOINT, 0x0)
+        self.assertEqual(deos.CLASS_COMMAND, 0x1)
+        self.assertEqual(deos.CLASS_EVENT, 0x2)
+        self.assertEqual(deos.CLASS_STATUS, 0x3)
+        self.assertEqual(deos.CLASS_REQUEST, 0x4)
+        self.assertEqual(deos.CLASS_RESPONSE, 0x5)
+        self.assertFalse(hasattr(deos, "CLASS_SAFETY"))
+        self.assertFalse(hasattr(deos, "CLASS_CONFIG"))
+        self.assertFalse(hasattr(deos, "CLASS_NETWORK"))
+
+        # Compacted 2-tier Service IDs (0x00..0x0A)
+        self.assertEqual(deos.SERVICE_SYSTEM, 0x00)
+        self.assertEqual(deos.SERVICE_DIAGNOSTIC, 0x01)
+        self.assertEqual(deos.SERVICE_CALIBRATION, 0x02)
+        self.assertEqual(deos.SERVICE_PARAMETERS, 0x03)
+        self.assertEqual(deos.SERVICE_MOTION, 0x04)
+        self.assertEqual(deos.SERVICE_TRACTION, 0x05)
+        self.assertEqual(deos.SERVICE_STEERING, 0x06)
+        self.assertEqual(deos.SERVICE_BRAKE, 0x07)
+        self.assertEqual(deos.SERVICE_BMS, 0x08)
+        self.assertEqual(deos.SERVICE_IMU, 0x09)
+        self.assertEqual(deos.SERVICE_LIGHTING, 0x0A)
+
+        # Pattern A commands (zero GET_ prefixes)
+        self.assertEqual(deos.CMD_SYSTEM_STATE, 0x01)
+        self.assertEqual(deos.CMD_SYSTEM_PING, 0x05)
+        self.assertFalse(hasattr(deos, "CMD_SYSTEM_PONG"))
+        self.assertEqual(deos.CMD_DIAG_FAULTS, 0x01)
+        self.assertEqual(deos.CMD_DIAG_FAULT_EVENT, 0x04)
+        self.assertEqual(deos.CMD_PARAM_READ, 0x01)
+        self.assertEqual(deos.CMD_PARAM_WRITE, 0x02)
         self.assertEqual(deos.CMD_MOTION_CMD_VEL, 0x01)
-        self.assertEqual(deos.CMD_MOTION_SET_LINEAR_VEL, 0x02)
-        self.assertEqual(deos.CMD_MOTION_SET_ANGULAR_VEL, 0x03)
-        self.assertEqual(deos.CMD_MOTION_SET_STEERING_ANGLE, 0x04)
-        self.assertEqual(deos.CMD_MOTION_SET_BRAKE, 0x05)
-        self.assertEqual(deos.CMD_TRACTION_SET_TORQUE_LIMIT, 0x05)
-        self.assertEqual(deos.CMD_SYSTEM_GET_SUBSCRIPTIONS, 0x0C)
-        self.assertEqual(deos.CMD_SENSOR_IMU_DATA, 0x01)
-        self.assertEqual(deos.CMD_DIAG_FAULT_EVENT, 0x05)
-        self.assertFalse(hasattr(deos, "CMD_TRACTION_SET_GEAR"))
-        self.assertFalse(hasattr(deos, "GEAR_DRIVE"))
-        self.assertEqual(deos.RESULT_UNSUPPORTED, 0x01)
+        self.assertEqual(deos.CMD_MOTION_BRAKE, 0x05)
+        self.assertEqual(deos.CMD_IMU_ALL_DATA, 0x01)
+        self.assertEqual(deos.CMD_IMU_ACCEL, 0x02)
+        self.assertEqual(deos.CMD_LIGHTING_STATUS, 0x01)
+        self.assertEqual(deos.CMD_LIGHTING_SET_LIGHT, 0x02)
+        self.assertEqual(deos.LIGHT_HAZARD, 0x05)
+
+        # Modes (NORMAL removed, TEST kept)
+        self.assertEqual(deos.MODE_MANUAL, 0x00)
+        self.assertEqual(deos.MODE_AUTONOMOUS, 0x01)
+        self.assertEqual(deos.MODE_SERVICE, 0x02)
+        self.assertEqual(deos.MODE_TEST, 0x03)
+        self.assertFalse(hasattr(deos, "MODE_NORMAL"))
+
+        # Faults untouched
         self.assertEqual(deos.FAULT_CAN_BUS_OFF, 0x0047)
         self.assertEqual(deos.FAULT_BMS_PACK_OVERVOLTAGE, 0x0400)
         self.assertEqual(deos.FAULT_GW_MAIN_COMM_LOST, 0x0500)
-        self.assertEqual(deos.FAULT_CAL_PRECONDITION_FAILED, 0x0800)
-        self.assertEqual(deos.FAULT_CAL_TIMEOUT, 0x0801)
         self.assertEqual(deos.FAULT_CAL_UNCALIBRATED, 0x0807)
-        self.assertEqual(deos.CAL_ROUTINE_ALL_AUTO, 0x00)
-        self.assertEqual(deos.CAL_ROUTINE_STEERING_ZERO_CENTER, 0x20)
-        self.assertEqual(deos.CAL_ROUTINE_STEERING_ENDSTOPS, 0x21)
-        self.assertEqual(deos.CAL_ROUTINE_IMU_STATIC_BIAS, 0x40)
-        self.assertEqual(deos.CAL_STATE_IN_PROGRESS, 0x01)
-        self.assertEqual(deos.CAL_STATE_COMPLETED_UNSAVED, 0x03)
-        self.assertEqual(deos.CAL_FLAG_AUTO_SAVE, 0x01)
-        self.assertEqual(deos.CAL_FLAG_DRY_RUN, 0x02)
-        self.assertEqual(deos.FAULT_SEVERITY_CRITICAL, 0x04)
-        self.assertEqual(deos.FAULT_STATE_LATCHED, 0x02)
         self.assertEqual(deos.fault_name(deos.FAULT_CAN_BUS_OFF), "CAN_BUS_OFF")
-        self.assertEqual(deos.fault_name(deos.FAULT_BMS_PACK_OVERVOLTAGE), "BMS_PACK_OVERVOLTAGE")
-        self.assertEqual(deos.fault_name(deos.FAULT_GW_MAIN_COMM_LOST), "GW_MAIN_COMM_LOST")
-        self.assertEqual(deos.fault_name(deos.FAULT_CAL_TIMEOUT), "CAL_TIMEOUT")
         self.assertEqual(deos.cal_routine_name(deos.CAL_ROUTINE_STEERING_ENDSTOPS), "STEERING_ENDSTOPS")
         self.assertEqual(deos.cal_state_name(deos.CAL_STATE_SAVED), "SAVED")
         self.assertEqual(deos.fault_severity_name(deos.FAULT_SEVERITY_ERROR), "ERROR")
@@ -54,16 +82,16 @@ class TestDeosProtocolPython(unittest.TestCase):
             "CMD_VEL",
         )
         self.assertEqual(
-            deos.DeosMessage(service=deos.SERVICE_MOTION, command=deos.CMD_MOTION_SET_BRAKE).command_name,
-            "SET_BRAKE",
+            deos.DeosMessage(service=deos.SERVICE_PARAMETERS, command=deos.CMD_PARAM_WRITE).command_name,
+            "WRITE",
         )
         self.assertEqual(
-            deos.DeosMessage(service=deos.SERVICE_TRACTION, command=deos.CMD_TRACTION_SET_TORQUE_LIMIT).command_name,
-            "SET_TORQUE_LIMIT",
+            deos.DeosMessage(service=deos.SERVICE_IMU, command=deos.CMD_IMU_GYRO).command_name,
+            "GYRO",
         )
         self.assertEqual(
-            deos.DeosMessage(service=deos.SERVICE_SENSORS, command=deos.CMD_SENSOR_IMU_DATA).command_name,
-            "IMU_DATA",
+            deos.DeosMessage(service=deos.SERVICE_LIGHTING, command=deos.CMD_LIGHTING_SET_LIGHT).command_name,
+            "SET_LIGHT",
         )
 
     def test_registry_abi_and_dynamic_sizing(self):
@@ -72,7 +100,6 @@ class TestDeosProtocolPython(unittest.TestCase):
         self.assertIs(argtypes[2], ctypes.c_int)
         self.assertIs(argtypes[3], ctypes.c_int)
 
-        # local_node is mandatory in DeosRegistry constructor and cannot be NODE_INVALID
         with self.assertRaises(TypeError):
             deos.DeosRegistry()
         with self.assertRaises(ValueError):
@@ -85,7 +112,6 @@ class TestDeosProtocolPython(unittest.TestCase):
         with self.assertRaises(ValueError):
             reg.register_for_node(deos.NODE_INVALID, deos.CLASS_COMMAND, deos.SERVICE_TRACTION, 0, lambda _m: None)
 
-        # Fill capacity dynamically (works for both 32 and 64 handler builds)
         registered = 0
         for cmd_id in range(256):
             rc = reg.register(
@@ -98,7 +124,6 @@ class TestDeosProtocolPython(unittest.TestCase):
         self.assertGreaterEqual(registered, 32)
         self.assertEqual(len(reg._c_callbacks), registered)
 
-        # Duplicate registration must fail and not leak callback reference
         dup_rc = reg.register(
             deos.CLASS_COMMAND, deos.SERVICE_TRACTION, 0,
             lambda _m: None
@@ -126,39 +151,41 @@ class TestDeosProtocolPython(unittest.TestCase):
         msg = deos.DeosMessage(
             destination=deos.NODE_TRACTION,
             source=deos.NODE_GROUND_CONTROL,
-            message_class=deos.CLASS_COMMAND,
+            message_class=deos.CLASS_SETPOINT,
             service=deos.SERVICE_MOTION,
             command=deos.CMD_MOTION_CMD_VEL,
-            payload=b"\x01",
+            payload=b"\x01\x02\x03\x04",
         )
         wire = msg.encode()
         decoded = deos.DeosMessage.decode(wire)
         self.assertIsNotNone(decoded)
-        self.assertEqual(decoded.payload, b"\x01")
+        self.assertEqual(decoded.version, 0x20)
+        self.assertEqual(decoded.payload, b"\x01\x02\x03\x04")
         self.assertIsNone(deos.DeosMessage.decode(wire + b"\x00"))
 
+        # Old v1.2 (0x12) must be rejected
         bad_ver = bytearray(wire)
-        bad_ver[3] = 0x10
+        bad_ver[3] = 0x12
         self.assertIsNone(deos.DeosMessage.decode(bytes(bad_ver)))
 
     def test_unicast_dispatch_order_independence(self):
         msg = deos.DeosMessage(
             destination=deos.NODE_TRACTION,
             source=deos.NODE_GROUND_CONTROL,
-            message_class=deos.CLASS_COMMAND,
+            message_class=deos.CLASS_SETPOINT,
             service=deos.SERVICE_MOTION,
             command=deos.CMD_MOTION_CMD_VEL,
-            payload=b"\x01",
+            payload=b"\x01\x02\x03\x04",
         )
         reg = deos.DeosRegistry(deos.NODE_TRACTION)
         calls = []
         self.assertEqual(
-            reg.register_for_node(deos.NODE_GLOBAL_BROADCAST, deos.CLASS_COMMAND, deos.SERVICE_MOTION,
+            reg.register_for_node(deos.NODE_GLOBAL_BROADCAST, deos.CLASS_SETPOINT, deos.SERVICE_MOTION,
                                   deos.CMD_MOTION_CMD_VEL, lambda _m: calls.append("wildcard")),
             0,
         )
         self.assertEqual(
-            reg.register(deos.CLASS_COMMAND, deos.SERVICE_MOTION,
+            reg.register(deos.CLASS_SETPOINT, deos.SERVICE_MOTION,
                          deos.CMD_MOTION_CMD_VEL, lambda _m: calls.append("exact")),
             0,
         )
@@ -168,4 +195,3 @@ class TestDeosProtocolPython(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -37,8 +37,10 @@ def _find_or_build_library() -> ctypes.CDLL:
         if p.exists():
             try:
                 lib = ctypes.CDLL(str(p))
-                # Eski önbelleklenmiş .so sürümlerini ele
-                if hasattr(lib, "deos_registry_sizeof") and hasattr(lib, "deos_cal_routine_name"):
+                # Eski önbelleklenmiş .so sürümlerini ele (v2.0 typed registry kontrolü)
+                if (hasattr(lib, "deos_registry_sizeof") and
+                        hasattr(lib, "deos_registry_register_telemetry_for_node") and
+                        hasattr(lib, "deos_cal_routine_name")):
                     return lib
             except Exception:
                 pass
@@ -71,7 +73,6 @@ _SHORT_ALIAS_PREFIXES = (
     "CLASS_",
     "SERVICE_",
     "CMD_",
-    "GEAR_",
     "PARAM_",
     "LIGHT_",
     "CAL_",
