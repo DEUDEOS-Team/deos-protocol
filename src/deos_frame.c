@@ -211,6 +211,7 @@ const char *deos_command_name(uint8_t service, uint8_t cmd)
                 case DEOS_CMD_DIAG_GET_FAULTS:    return "GET_FAULTS";
                 case DEOS_CMD_DIAG_CLEAR_FAULTS:  return "CLEAR_FAULTS";
                 case DEOS_CMD_DIAG_GET_NET_STATS: return "GET_NET_STATS";
+                case DEOS_CMD_DIAG_FAULT_EVENT:   return "FAULT_EVENT";
                 default: break;
             }
             break;
